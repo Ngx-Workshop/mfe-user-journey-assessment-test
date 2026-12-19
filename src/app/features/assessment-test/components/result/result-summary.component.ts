@@ -7,13 +7,14 @@ import {
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxStatus } from '@tmdjr/ngx-workshop-design-system';
 import type { LearnerResultDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
 import { Subject, subjectInfo } from '../../models/assessment.models';
 
 @Component({
   selector: 'ngx-result-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, NgxStatus],
   template: `
     @let result = data();
     <section class="assessment-result__result-hero">
@@ -36,15 +37,10 @@ import { Subject, subjectInfo } from '../../models/assessment.models';
               : 'Your result is a starting point. Use the feedback below to strengthen your understanding.'
           }}
         </p>
-        <span
-          class="assessment-ui__badge"
-          [class.assessment-ui__badge--success]="
-            result.attempt.passed
-          "
-          >{{
-            result.attempt.passed ? 'Passed' : 'Needs practice'
-          }}</span
-        >
+        <ngx-status
+          [label]="result.attempt.passed ? 'Passed' : 'Needs practice'"
+          [tone]="result.attempt.passed ? 'success' : 'warning'"
+        />
         <div class="assessment-result__result-details">
           <strong>{{ result.attempt.testName }}</strong
           ><span
@@ -85,7 +81,7 @@ import { Subject, subjectInfo } from '../../models/assessment.models';
   styles: [
     `
       @use '../../styles/shared' as ui;
-      @include ui.foundation(('badge', 'eyebrow'));
+      @include ui.foundation(('eyebrow'));
       .assessment-result__result-hero {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 210px;
@@ -104,15 +100,8 @@ import { Subject, subjectInfo } from '../../models/assessment.models';
         max-width: 540px;
         font-size: 14px;
       }
-      .assessment-result__result-hero .assessment-ui__badge {
+      .assessment-result__result-hero ngx-status {
         margin-top: 18px;
-        background: var(--tertiary-soft);
-        color: var(--on-tertiary-soft);
-      }
-      .assessment-result__result-hero
-        .assessment-ui__badge.assessment-ui__badge--success {
-        background: var(--primary-soft);
-        color: var(--on-primary-soft);
       }
       .assessment-result__result-details {
         display: grid;

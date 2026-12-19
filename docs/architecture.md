@@ -76,6 +76,22 @@ theme aliases inherited by child components; no remote theme is installed in the
 shell. Scoped inline styles retain responsive behavior. View changes focus content.
 Production webpack keeps module concatenation disabled for Angular federation.
 
+The published design-system 21.0.11 supplies the standalone document theme and
+embedded typography. In federation, App's outer `ngx-learner-theme` host resolves
+the shell's semantic palette; its existing journey element opts into
+`ngx-design-system`. Material-derived custom aliases are declared on that inner
+element, after the scoped adapter, rather than being resolved on the legacy host.
+Interactive questions, keyed attempts/results, navigation, scoring, drafts,
+review/submit/save/exit gates and workshop return behavior remain unchanged.
+Published `NgxStatus` renders test eligibility and result labels; history rows use
+`NgxInlineStatus` because they live inside native command buttons and must not gain
+nested chip-set structure or tab stops. Labels remain consumer-owned.
+The existing NgxHero retains its SVG artwork and pause behavior. Subject-card
+buttons, question radios/forms, progress tracks, score rings and answer-feedback
+articles remain token-themed custom UI: static panels/code blocks are not equivalent
+to their interaction, keyed rendering, quantitative display or heading hierarchy.
+Question-count badges are counts, not success/error status.
+
 ## Data ownership and lifecycle
 
 The service owns eligibility, ownership, validation and scoring. Catalog/history

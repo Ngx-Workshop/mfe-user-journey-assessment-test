@@ -7,6 +7,7 @@ import {
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxStatus } from '@tmdjr/ngx-workshop-design-system';
 import type { LearnerSubjectDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
 import {
   subjectInfo,
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'ngx-catalog-subject',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, NgxStatus],
   template: `
     @let subject = selected();
 
@@ -88,16 +89,10 @@ import {
             }
           </div>
           <div class="assessment-catalog__test-actions">
-            <span
-              class="assessment-ui__badge"
-              [class.assessment-ui__badge--success]="
-                test.status === 'available'
-              "
-              [class.assessment-ui__badge--active]="
-                test.status === 'in-progress'
-              "
-              >{{ labels[test.status] }}</span
-            >
+            <ngx-status
+              [label]="labels[test.status]"
+              [tone]="test.status === 'completed' ? 'success' : test.status === 'in-progress' ? 'warning' : 'info'"
+            />
             @if (test.status !== 'locked') {
               <button
                 mat-flat-button
@@ -136,7 +131,7 @@ import {
     `
       @use '../../styles/shared' as ui;
       @include ui.foundation(
-        ('badge', 'empty', 'explanation', 'eyebrow', 'row-title')
+        ('empty', 'explanation', 'eyebrow', 'row-title')
       );
       .assessment-catalog__subject-mark {
         display: grid;
