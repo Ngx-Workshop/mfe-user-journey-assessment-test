@@ -96,7 +96,7 @@ import { ResultComponent } from './features/assessment-test/pages/result/result.
               ><strong>{{ vm.workshopName() }}</strong>
               <p>
                 Your place in the workshop is kept. After you submit,
-                you’ll return to your workshop automatically.
+                you can review your results and return when ready.
               </p>
             </div>
             <button

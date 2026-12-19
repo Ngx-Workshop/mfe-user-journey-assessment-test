@@ -334,7 +334,7 @@ describe('Learner journey', () => {
     ).toBeNull();
   });
 
-  it('automatically returns confirmed assessment completion to its workshop instead of opening results', () => {
+  it('opens results after a workshop assessment is submitted', () => {
     const fixture = loaded();
     params.next(
       convertToParamMap({
@@ -345,11 +345,8 @@ describe('Learner journey', () => {
       })
     );
     fixture.componentInstance.finish('owned-attempt');
-    expect(router.navigateByUrl).toHaveBeenCalledOnceWith(
-      '/workshops/overview?workshop=w1&page=p1',
-      { replaceUrl: true }
-    );
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['results', 'owned-attempt'], jasmine.objectContaining({ queryParamsHandling: 'merge', replaceUrl: true }));
     http.expectNone('/api/assessment-test/learner/catalog');
   });
   for (const returnTo of [undefined, 'https://example.com'])

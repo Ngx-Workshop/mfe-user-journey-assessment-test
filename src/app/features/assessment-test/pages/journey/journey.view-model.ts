@@ -252,14 +252,6 @@ export class JourneyViewModel {
   }
 
   finish(id: string) {
-    const workshop = this.returnTo();
-    if (workshop) {
-      this.leaving = true;
-      void this.router
-        .navigateByUrl(workshop, { replaceUrl: true })
-        .finally(() => (this.leaving = false));
-      return;
-    }
     this.navigate('result', this.subject(), id, {
       approved: true,
       replaceUrl: true,

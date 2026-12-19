@@ -299,6 +299,14 @@ describe('Assessment Angular routes under the shell mount', () => {
       .expectOne('/api/assessment-test/submit-test')
       .flush({ ...attempt, completed: true });
     await settled();
+    expect(router.url).toBe('/take-assessment-test/results/owned?test=definition&returnTo=%2Fworkshops%2Foverview&workshopName=Components');
+    await catalog([{ ...attempt, completed: true }]);
+    await result();
+    const returnButton = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.assessment-journey__workshop button');
+    expect(returnButton?.textContent).toContain('Return to workshop');
+    expect(returnButton?.disabled).toBeFalse();
+    returnButton?.click();
+    await settled();
     expect(router.url).toBe('/workshops/overview');
   });
   it('blocks exits during submission and opens standalone results after confirmed completion', async () => {
