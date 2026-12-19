@@ -8,6 +8,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxInlineStatus } from '@tmdjr/ngx-workshop-design-system';
 import type {
   LearnerAttemptDto,
   LearnerSubjectDto,
@@ -17,7 +18,7 @@ import { subjectInfo } from '../../models/assessment.models';
 @Component({
   selector: 'ngx-catalog-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, NgxInlineStatus],
   template: `
     <div class="assessment-ui__section-heading">
       <div>
@@ -90,11 +91,10 @@ import { subjectInfo } from '../../models/assessment.models';
           ><span class="assessment-catalog__score">{{
             percent(attempt) === null ? '—' : percent(attempt) + '%'
           }}</span
-          ><span
-            class="assessment-ui__badge"
-            [class.assessment-ui__badge--success]="attempt.passed"
-            >{{ attempt.passed ? 'Passed' : 'Needs practice' }}</span
-          ><mat-icon>arrow_forward</mat-icon>
+          ><ngx-inline-status
+            [label]="attempt.passed ? 'Passed' : 'Needs practice'"
+            [tone]="attempt.passed ? 'success' : 'warning'"
+          /><mat-icon>arrow_forward</mat-icon>
         </button>
       } @empty {
         <div class="assessment-ui__empty">
@@ -113,7 +113,6 @@ import { subjectInfo } from '../../models/assessment.models';
       @use '../../styles/shared' as ui;
       @include ui.foundation(
         (
-          'badge',
           'empty',
           'explanation',
           'eyebrow',

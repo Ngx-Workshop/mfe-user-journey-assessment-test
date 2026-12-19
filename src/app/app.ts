@@ -25,6 +25,7 @@ import { ResultComponent } from './features/assessment-test/pages/result/result.
 
 @Component({
   selector: 'ngx-seed-mfe',
+  host: { class: 'ngx-learner-theme' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [JourneyViewModel],
   imports: [
@@ -37,7 +38,7 @@ import { ResultComponent } from './features/assessment-test/pages/result/result.
     ResultComponent,
   ],
   template: `
-    <div class="assessment-journey__journey">
+    <div class="assessment-journey__journey ngx-design-system">
       @if (view() !== 'attempt' && !vm.directLaunch()) {
         @if (view() === 'overview') {
           <ngx-journey-hero />
@@ -241,6 +242,9 @@ import { ResultComponent } from './features/assessment-test/pages/result/result.
         display: block;
         min-width: 0;
         width: 100%;
+      }
+      .assessment-journey__journey {
+        background: var(--ngx-color-canvas);
         color: var(--ink);
         --ink: var(--mat-sys-on-surface);
         --muted: var(--mat-sys-on-surface-variant);
@@ -256,7 +260,7 @@ import { ResultComponent } from './features/assessment-test/pages/result/result.
         --on-tertiary-soft: var(--mat-sys-on-tertiary-container);
         --error-soft: var(--mat-sys-error-container);
         --on-error-soft: var(--mat-sys-on-error-container);
-        font-family: 'Roboto', sans-serif;
+        font-family: var(--ngx-font-body);
       }
       * {
         box-sizing: border-box;

@@ -50,6 +50,10 @@ describe('Historical assessment result', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Needs practice'
     );
+    const status: HTMLElement = fixture.nativeElement.querySelector('ngx-status');
+    expect(status.textContent).toContain('Needs practice');
+    expect(status.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('warning');
+    expect(status.querySelector('[tabindex="0"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain(
       'Use A because…'
     );

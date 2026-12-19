@@ -109,6 +109,44 @@ describe('Learner journey', () => {
     fixture.detectChanges();
     return fixture;
   }
+  it('inherits published theme families on the existing journey without replacing its navigation', () => {
+    const previous = document.documentElement.getAttribute('data-ngx-theme');
+    const fixture = loaded();
+    const host: HTMLElement = fixture.nativeElement;
+    const journey = host.querySelector<HTMLElement>('.assessment-journey__journey')!;
+    const nav = journey.querySelector('nav')!;
+    const reference = document.createElement('span');
+    reference.style.fontFamily = 'var(--ngx-font-body)';
+    document.body.append(reference);
+    try {
+      for (const [theme, scheme, primary] of [
+        ['neon', 'dark', '#27f5ef'],
+        ['light', 'light', '#006b70'],
+        ['amber', 'dark', '#ffb547'],
+        ['amber-light', 'light', '#8a5200'],
+        ['nasa-dark', 'dark', '#92b9ff'],
+        ['nasa-light', 'light', '#0032a0'],
+      ]) {
+        document.documentElement.setAttribute('data-ngx-theme', theme);
+        fixture.detectChanges();
+        const css = getComputedStyle(journey);
+        expect(css.colorScheme).toBe(scheme);
+        expect(css.getPropertyValue('--accent').trim()).toBe(primary);
+        expect(css.getPropertyValue('--ink').trim()).toBe(css.getPropertyValue('--ngx-color-text').trim());
+        expect(css.fontFamily).toBe(getComputedStyle(reference).fontFamily);
+        expect(host.querySelector('nav')).toBe(nav);
+        expect(nav.querySelector('[aria-current="page"]')?.textContent).toContain('Explore subjects');
+      }
+      params.next(convertToParamMap({ view: 'history' }));
+      fixture.detectChanges();
+      expect(host.querySelector('nav')).toBe(nav);
+      expect(nav.querySelector('[aria-current="page"]')?.textContent).toContain('History & proficiency');
+    } finally {
+      reference.remove();
+      if (previous === null) document.documentElement.removeAttribute('data-ngx-theme');
+      else document.documentElement.setAttribute('data-ngx-theme', previous);
+    }
+  });
   it('starts the chosen test when several tests share a level', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -145,6 +183,61 @@ describe('Learner journey', () => {
     request.flush(
       { message: 'Changed selection' },
       { status: 409, statusText: 'Conflict' }
+    );
+  });
+  it('keeps each published eligibility label and command when adopting status chips', () => {
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const states = [
+        ['available', 'Ready to start', 'info', 'Start test'],
+        ['in-progress', 'In progress', 'warning', 'Resume test'],
+        ['completed', 'Completed', 'success', 'View result'],
+        ['locked', 'Locked', 'info', null],
+      ] as const;
+      http.expectOne('/api/assessment-test/learner/catalog').flush([{
+        ...subjects[0],
+        tests: states.map(([status], index) => ({ ...subjects[0].tests[0], id: `test-${index}`, status })),
+      }]);
+      http.expectOne('/api/assessment-test/learner/history').flush([]);
+      params.next(convertToParamMap({ view: 'subject', subject: 'ANGULAR' }));
+      fixture.detectChanges();
+      const rows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.assessment-catalog__test-row');
+      expect(rows.length).toBe(states.length);
+      states.forEach(([, label, tone, command], index) => {
+        const status = rows[index].querySelector('ngx-status')!;
+        expect(status.textContent).toContain(label);
+        expect(status.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe(tone);
+        expect(status.querySelector('[tabindex="0"]')).toBeNull();
+        const button = rows[index].querySelector('button');
+        if (command) expect(button?.textContent).toContain(command);
+        else expect(button).toBeNull();
+      });
+  });
+  it('keeps history status text in the native command and out of the tab sequence', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    http.expectOne('/api/assessment-test/learner/catalog').flush(subjects);
+    http.expectOne('/api/assessment-test/learner/history').flush([{
+      _id: 'history-status', subject: 'ANGULAR', sectionTitle: 'Angular',
+      testName: 'Foundations', level: 1, completed: true, passed: false,
+      score: 1, questionCount: 2, lastUpdated: '2026-10-09T15:00:00.000Z',
+    }]);
+    params.next(convertToParamMap({ view: 'history' }));
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.assessment-catalog__history-row');
+    const status = button.querySelector('ngx-inline-status')!;
+    expect(button.textContent).toContain('Needs practice');
+    expect(button.getAttribute('aria-label')).toBeNull();
+    expect(status.getAttribute('aria-hidden')).toBeNull();
+    expect(status.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
+    expect(status.querySelector('span:not([aria-hidden])')?.textContent).toBe('Needs practice');
+    expect(status.hasAttribute('tabindex')).toBeFalse();
+    expect(status.querySelector('button, a, input, [tabindex]')).toBeNull();
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    button.click();
+    expect(router.navigate).toHaveBeenCalledWith(
+      ['results', 'history-status'], jasmine.objectContaining({ queryParamsHandling: 'merge' })
     );
   });
   it('renders subject cards and eligible tests without authoring controls', () => {
@@ -300,6 +393,10 @@ describe('Learner journey', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Return to workshop'
     );
+    const returnButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+      .find(button => button.textContent?.includes('Return to workshop'));
+    expect(returnButton).toBeDefined();
+    if (!returnButton) throw new Error('Workshop return control did not render');
     expect(
       fixture.nativeElement.querySelectorAll(
         '.assessment-catalog__test-row'
@@ -311,8 +408,14 @@ describe('Learner journey', () => {
         .tests[0] as import('@tmdjr/service-nestjs-assessment-test-contracts').LearnerTestDto,
     });
     const start = http.expectOne('/api/assessment-test/start-test');
+    fixture.detectChanges();
+    expect(returnButton.disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('main').getAttribute('aria-busy')).toBe('true');
     expect(start.request.body.assessmentTestId).toBe('definition-1');
     start.flush({}, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(returnButton.disabled).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
     fixture.componentInstance.navigate('history');
     expect(router.navigate).toHaveBeenCalledWith(
       ['history'],
