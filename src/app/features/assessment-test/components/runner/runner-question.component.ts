@@ -1,166 +1,148 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import type { AttemptQuestionsDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import { subjectInfo } from '../../models/assessment.models';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatRadioModule } from '@angular/material/radio';
-
+import type { AttemptQuestionsDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
+import { numberLabel } from '../../utils/presentation';
 @Component({
   selector: 'ngx-runner-question',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    ReactiveFormsModule,
-    MatRadioModule,
-  ],
+  imports: [MatButtonModule, MatRadioModule, ReactiveFormsModule],
   template: `
     @let q = question();
-
-    <span class="assessment-ui__eyebrow"
-      >QUESTION {{ current() + 1 }} OF {{ answers().length }}</span
-    >
-    <h3 class="assessment-runner__question" aria-live="polite">
-      {{ q.question }}
-    </h3>
-    <p class="assessment-runner__intro" id="choice-hint">
-      Choose the one answer that fits best.
-    </p>
-    <mat-radio-group
-      class="assessment-runner__choices"
-      [formControl]="control()"
-      aria-label="Answer choices"
-      aria-describedby="choice-hint"
-    >
-      @for (choice of q.choices; track choice.value) {
-        <mat-radio-button
-          class="assessment-runner__choice"
-          [value]="choice.value"
-          [class.assessment-runner__choice--chosen]="
-            control().value === choice.value
-          "
-          ><span class="assessment-runner__choice-letter">{{
-            letters[$index] || $index + 1
-          }}</span
-          ><span>{{ choice.value }}</span></mat-radio-button
-        >
-      }
-    </mat-radio-group>
-    <div class="assessment-runner__workspace-footer">
-      <button
-        mat-button
-        (click)="go.emit(current() - 1)"
-        [disabled]="current() === 0 || submitting()"
+    <article class="question assess__card">
+      <span class="assess__label"
+        >Question &nbsp; {{ number(current() + 1) }} &nbsp; / &nbsp; {{ number(answers().length) }}</span
       >
-        <mat-icon>arrow_back</mat-icon>Previous
-      </button>
-      @if (current() === answers().length - 1) {
-        <button
-          mat-flat-button
-          (click)="showReview.emit()"
-          [disabled]="submitting()"
-        >
-          Review answers<mat-icon>arrow_forward</mat-icon>
-        </button>
-      } @else {
-        <button
-          mat-flat-button
-          (click)="go.emit(current() + 1)"
-          [disabled]="submitting()"
-        >
-          Next question<mat-icon>arrow_forward</mat-icon>
-        </button>
-      }
-    </div>
+      <h2 aria-live="polite" id="question-title">{{ q.question }}</h2>
+      <p id="choice-hint">Choose one answer.</p>
+      <mat-radio-group
+        [formControl]="control()"
+        aria-labelledby="question-title"
+        aria-describedby="choice-hint"
+      >
+        @for (choice of q.choices; track choice.value) {
+          <mat-radio-button
+            [value]="choice.value"
+            [class.question__selected]="answers()[current()] === choice.value"
+          >
+            <span class="question__letter">{{ letters[$index] || $index + 1 }}</span>
+            <span>{{ choice.value }}</span>
+          </mat-radio-button>
+        }
+      </mat-radio-group>
+      <footer>
+        @if (current() > 0) {
+          <button class="assess__link" (click)="go.emit(current() - 1)" [disabled]="submitting()">
+            ← Previous
+          </button>
+        }
+        @if (current() === answers().length - 1) {
+          <button
+            mat-flat-button
+            class="assess__action"
+            (click)="showReview.emit()"
+            [disabled]="submitting() || blocked()"
+          >
+            Review answers
+          </button>
+        } @else {
+          <button
+            mat-flat-button
+            class="assess__action"
+            [disabled]="submitting()"
+            (click)="go.emit(current() + 1)"
+          >
+            Next question
+          </button>
+        }
+      </footer>
+    </article>
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(('eyebrow'));
-      .assessment-runner__question {
-        font-size: 25px;
-        line-height: 1.45;
-        margin: 25px 0 12px;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
+      .question {
+        padding: var(--pad);
       }
-      .assessment-runner__intro {
-        font-size: 13px;
-        margin: 12px 0 28px;
+      h2 {
+        margin: 24px 0 20px;
+        font-size: clamp(24px, 2.6cqi, var(--medium));
       }
-      .assessment-runner__choices {
-        display: grid;
-        gap: 12px;
-      }
-      .assessment-runner__choice {
-        display: block;
-        border: 1px solid var(--line);
-        border-radius: 13px;
-        padding: 11px 14px;
-        font-size: 14px;
-      }
-      .assessment-runner__choice.assessment-runner__choice--chosen {
-        background: var(--soft);
-        border-color: var(--accent);
-      }
-      .assessment-runner__choice-letter {
-        display: inline-flex;
-        padding-right: 14px;
-        font-size: 12px;
+      p {
         color: var(--muted);
-        font-weight: 700;
+        margin-bottom: 36px;
       }
-      .assessment-runner__choice span:last-child {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
+      mat-radio-group {
+        display: grid;
+        gap: 14px;
       }
-      .assessment-runner__workspace-footer {
+      mat-radio-button {
+        display: block;
+        min-height: 64px;
+        border: var(--rule);
+        background: var(--ngx-color-canvas);
+        border-radius: var(--ngx-radius);
+        padding: 0 14px;
+      }
+      mat-radio-button:hover,
+      mat-radio-button:focus-within {
+        border-color: var(--ngx-color-secondary);
+      }
+      mat-radio-button:focus-within {
+        outline: 2px solid var(--ngx-color-secondary);
+        outline-offset: 2px;
+      }
+      mat-radio-button.question__selected {
+        background: var(--ngx-color-tint);
+        color: var(--note-ink, var(--ink));
+        border-color: var(--ngx-color-secondary);
+        box-shadow: inset 0 0 0 1px var(--ngx-color-secondary);
+        --mat-radio-selected-icon-color: var(--note-ink, var(--ngx-color-secondary));
+        --mat-radio-selected-hover-icon-color: var(--mat-radio-selected-icon-color);
+        --mat-radio-selected-pressed-icon-color: var(--mat-radio-selected-icon-color);
+        --mat-radio-selected-focus-icon-color: var(--mat-radio-selected-icon-color);
+      }
+      .question__letter {
+        font: 500 14px var(--ngx-font-mono);
+        margin-right: 18px;
+      }
+      footer {
         display: flex;
-        justify-content: space-between;
+        flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-        border-top: 1px solid var(--line);
-        padding-top: 25px;
-        margin-top: 35px;
+        border-top: var(--rule);
+        margin-top: 32px;
+        padding-top: 24px;
       }
-      .assessment-runner__workspace-footer > span {
-        font-size: 12px;
-        color: var(--muted);
+      footer .assess__action {
+        margin-left: auto;
+        min-width: min(190px, 100%);
       }
-      @media (max-width: 600px) {
-        .assessment-runner__question {
-          font-size: 20px;
+      @container (max-width:530px) {
+        mat-radio-button {
+          padding-inline: 3px;
         }
-        .assessment-runner__choice {
-          padding: 8px;
+        .question__letter {
+          margin-right: 8px;
         }
-        .assessment-runner__workspace-footer {
-          flex-wrap: wrap;
-        }
-        .assessment-runner__workspace-footer button {
-          font-size: 12px;
+        footer .assess__action {
+          min-width: 0;
+          padding-inline: 12px;
         }
       }
     `,
   ],
 })
 export class RunnerQuestionComponent {
-  readonly info = subjectInfo;
-
-  readonly question =
-    input.required<AttemptQuestionsDto['testQuestions'][number]>();
+  readonly question = input.required<AttemptQuestionsDto['testQuestions'][number]>();
   readonly current = input.required<number>();
   readonly answers = input.required<string[]>();
   readonly submitting = input(false);
+  readonly blocked = input(false);
   readonly control = input.required<FormControl<string>>();
   readonly go = output<number>();
-  readonly showReview = output<void>();
+  readonly showReview = output();
+  readonly number = numberLabel;
   readonly letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 }

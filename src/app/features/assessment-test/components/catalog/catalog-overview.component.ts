@@ -1,227 +1,275 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
-
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import type {
-  LearnerSubjectDto,
-  LearnerTestDto,
-} from '@tmdjr/service-nestjs-assessment-test-contracts';
+import { Component, ChangeDetectionStrategy, inject, input, output, OnChanges } from '@angular/core';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import type { LearnerSubjectDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
 import { Subject, subjectInfo } from '../../models/assessment.models';
+import { DirectoryViewModel, subjectState } from '../../pages/catalog/directory.view-model';
+import { art } from '../../utils/presentation';
 
 @Component({
   selector: 'ngx-catalog-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatPaginatorModule],
+  providers: [DirectoryViewModel],
+  host: {
+    '[style.--al]': 'icons[0]',
+    '[style.--ad]': 'icons[1]',
+    '[style.--rl]': 'icons[2]',
+    '[style.--rd]': 'icons[3]',
+  },
   template: `
-    <div class="assessment-ui__section-heading">
-      <div>
-        <span class="assessment-ui__eyebrow">CHOOSE YOUR FOCUS</span>
-        <h2>What will you explore today?</h2>
-        <p>
-          Find your starting point. Build confidence, one level at a
-          time.
-        </p>
+    <div class="directory__tools">
+      <h2>Explore subjects</h2>
+      <div class="directory__filters" role="group" aria-label="Filter subjects">
+        @for (filter of vm.filters; track filter) {
+          <button [attr.aria-pressed]="filter === vm.filter()" (click)="vm.choose(filter)">
+            @if (filter === vm.filter()) {
+              <span aria-hidden="true">✓ </span>
+            }
+            {{ filter }}
+          </button>
+        }
       </div>
-      <span class="assessment-catalog__count"
-        >{{ subjects().length }} subjects</span
-      >
+      <input
+        #search
+        type="search"
+        placeholder="Search subjects"
+        aria-label="Search subjects"
+        [value]="vm.query()"
+        (input)="vm.search(search.value)"
+      />
     </div>
-    <div class="assessment-catalog__subject-grid">
-      @for (subject of subjects(); track subject.subject) {
-        <button
-          class="assessment-catalog__subject-card"
-          [style.--subject-color]="info(subject).color"
-          (click)="openSubject.emit(subject.subject)"
-        >
-          <div class="assessment-catalog__card-top">
-            <span class="assessment-catalog__subject-mark">{{
-              info(subject).mark
-            }}</span
-            ><span
-              class="assessment-ui__badge"
-              [class.assessment-ui__badge--active]="
-                subject.tests.some(isInProgress)
-              "
-              >{{
-                subject.tests.some(isInProgress)
-                  ? 'Continue learning'
-                  : subject.tests.some(isAvailable)
-                    ? 'Ready to explore'
-                    : subject.tests.length
-                      ? 'Up to date'
-                      : 'Coming soon'
-              }}</span
-            >
-          </div>
-          <h3>{{ info(subject).name }}</h3>
-          <p>{{ info(subject).description }}</p>
-          <div class="assessment-catalog__card-progress">
-            <div>
-              <span
-                >{{ subject.completedCount }} of
-                {{ subject.tests.length }} completed</span
-              ><strong>{{
-                subject.highestPassedLevel
-                  ? 'Level ' + subject.highestPassedLevel + ' passed'
-                  : 'Find your level'
-              }}</strong>
-            </div>
-            <div class="assessment-ui__progress-track">
-              <span
-                [style.width.%]="
-                  subject.tests.length
-                    ? (subject.completedCount /
-                        subject.tests.length) *
-                      100
-                    : 0
-                "
-              ></span>
-            </div>
-          </div>
-          <div class="assessment-catalog__card-footer">
-            <span>Explore assessments</span
-            ><mat-icon>arrow_forward</mat-icon>
-          </div>
+    <section class="directory assess__card" aria-label="Subjects">
+      @for (s of vm.rows(); track s.subject) {
+        @let state = status(s);
+        <button class="assessment-catalog__subject-card" (click)="openSubject.emit(s.subject)">
+          <span class="directory__mark" aria-hidden="true">{{ info(s).mark }}</span>
+          <b>{{ info(s).name }}</b>
+          <span
+            [class.assess__pill]="state !== 'Not started'"
+            [class.assess__pill--success]="state === 'Completed'"
+            >{{ state }}</span
+          >
+          <span aria-hidden="true">›</span>
         </button>
+      } @empty {
+        <div class="assess__empty" role="status">
+          @if (!subjects().length) {
+            No subjects have published assessments yet.
+          } @else {
+            No subjects match your filters.
+            <button class="assess__link" (click)="vm.search(''); vm.choose('All')">
+              Show all subjects
+            </button>
+          }
+        </div>
+      }
+    </section>
+    <div class="directory__lower">
+      <button class="assess__link" (click)="history.emit()">History &amp; proficiency →</button>
+      @if (vm.matches().length) {
+        <div class="directory__page assess__card">
+          <span
+            >Subjects per page &nbsp; <b>{{ vm.size }}</b></span
+          >
+          <mat-paginator
+            aria-label="Subject pages"
+            [length]="vm.matches().length"
+            [pageSize]="vm.size"
+            [pageIndex]="vm.page()"
+            hidePageSize
+            (page)="vm.index.set($event.pageIndex)"
+          />
+        </div>
       }
     </div>
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(
-        ('badge', 'eyebrow', 'progress-track', 'section-heading')
-      );
-      .assessment-catalog__count {
-        font-size: 12px;
-        color: var(--muted);
-        white-space: nowrap;
+      :host {
+        display: block;
+        --glass: var(--al);
       }
-      .assessment-catalog__subject-grid {
+      :host-context([data-ngx-theme='academy-dark']) {
+        --glass: var(--ad);
+      }
+      :host-context([data-ngx-theme='rewind-light']) {
+        --glass: var(--rl);
+      }
+      :host-context([data-ngx-theme='rewind-dark']) {
+        --glass: var(--rd);
+      }
+      .directory__tools,
+      .directory__filters,
+      .directory__lower,
+      .directory__page {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .directory__tools {
+        margin-bottom: 18px;
+        justify-content: space-between;
+      }
+      .directory__filters {
+        margin-left: auto;
+        gap: 10px;
+      }
+      .directory__filters button {
+        border: var(--ngx-rule-width) solid var(--ngx-color-outline);
+        border-radius: var(--ngx-filter-radius);
+        font-weight: var(--ngx-label-weight);
+        background: var(--ngx-color-surface);
+        padding: 7px 18px;
+        min-height: 40px;
+        font-size: 15px;
+      }
+      .directory__filters [aria-pressed='true'] {
+        background: var(--ngx-color-action);
+        border-color: var(--ngx-color-action);
+        color: var(--ngx-color-on-action);
+      }
+      input {
+        background: var(--ngx-color-surface) var(--glass) left 13px center / 18px no-repeat;
+        color: inherit;
+        font: inherit;
+        border: var(--rule);
+        border-radius: var(--ngx-radius);
+        padding: 9px 12px 9px 40px;
+        width: min(27%, 330px);
+        margin-left: 2cqi;
+      }
+      input::placeholder {
+        color: var(--muted);
+      }
+      .directory {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
       }
       .assessment-catalog__subject-card {
-        border: 1px solid var(--line);
-        background: var(--panel);
-        border-radius: 20px;
-        padding: 25px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        min-height: 54px;
+        padding: 8px 18px;
         text-align: left;
-        color: inherit;
-        transition:
-          transform 0.2s,
-          box-shadow 0.2s,
-          border-color 0.2s;
+      }
+      .assessment-catalog__subject-card:nth-child(even) {
+        border-left: var(--rule);
+      }
+      .assessment-catalog__subject-card:nth-child(n + 3) {
+        border-top: var(--rule);
+      }
+      .assessment-catalog__subject-card:focus-visible {
+        outline-offset: -4px !important;
       }
       .assessment-catalog__subject-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 26px
-          color-mix(in srgb, var(--mat-sys-shadow) 12%, transparent);
-        border-color: var(--accent);
+        background: var(--ngx-color-surface-low);
       }
-      .assessment-catalog__card-top {
-        display: flex;
+      b {
+        flex: 1;
+        font-weight: 600;
+      }
+      .directory__mark {
+        background: var(--ngx-color-tint);
+        color: var(--hint);
+        border-radius: var(--ngx-radius);
+        width: 36px;
+        line-height: 34px;
+        font-weight: bold;
+        text-align: center;
+        font-size: 14px;
+      }
+      button:nth-child(3n + 1) .directory__mark {
+        background: var(--ngx-color-accent);
+        color: var(--ngx-color-deep);
+      }
+      button:nth-child(3n) .directory__mark {
+        background: var(--ngx-color-mint);
+        color: var(--positive);
+      }
+      .assessment-catalog__subject-card span:last-child {
+        font-size: 23px;
+        color: var(--ngx-color-secondary);
+      }
+      .assess__empty {
+        grid-column: 1/-1;
+      }
+      .directory__lower {
         justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 25px;
+        margin-top: 10px;
       }
-      .assessment-catalog__subject-mark {
-        display: grid;
-        place-items: center;
-        width: 52px;
-        height: 58px;
-        color: var(--subject-color);
-        background: color-mix(
-          in srgb,
-          var(--subject-color) 9%,
-          var(--panel)
-        );
-        font-size: 32px;
-        font-weight: 800;
-        border-radius: 16px;
-      }
-      .assessment-catalog__subject-card h3 {
-        font-size: 26px;
-        margin-bottom: 12px;
-      }
-      .assessment-catalog__subject-card p {
-        font-size: 13px;
-        min-height: 64px;
-      }
-      .assessment-catalog__card-progress {
-        margin: 28px 0 22px;
-      }
-      .assessment-catalog__card-progress > div:first-child {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-bottom: 12px;
-        font-size: 11px;
-        color: var(--muted);
-      }
-      .assessment-catalog__card-progress strong {
-        font-size: 12px;
-        color: var(--accent);
-      }
-      .assessment-catalog__card-footer {
-        border-top: 1px solid var(--line);
-        padding-top: 18px;
-        display: flex;
+      .directory__page {
+        padding: 2px 10px 2px 16px;
+        font-size: 14px;
         justify-content: space-between;
-        align-items: center;
-        font-size: 12px;
-        font-weight: 700;
+        min-width: min(100%, 510px);
       }
-      @media (max-width: 1000px) {
-        .assessment-catalog__subject-grid {
-          gap: 12px;
+      mat-paginator {
+        background: none;
+        color: inherit;
+      }
+      @container (max-width:1040px) {
+        h2 {
+          width: 100%;
         }
-        .assessment-catalog__subject-card {
-          padding: 20px;
+        .directory__filters {
+          margin: 0;
         }
-        .assessment-catalog__card-top {
-          flex-wrap: wrap;
-        }
-        .assessment-catalog__subject-card p {
-          min-height: 85px;
+        input {
+          width: 40%;
+          margin: 0;
         }
       }
-      @media (max-width: 720px) {
-        .assessment-catalog__subject-grid {
+      @container (max-width:800px) {
+        .directory {
           grid-template-columns: 1fr;
         }
-        .assessment-catalog__subject-card p {
-          min-height: 0;
-        }
-        .assessment-ui__section-heading {
-          align-items: flex-start;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
         .assessment-catalog__subject-card {
-          transition: none;
+          font-size: 14px;
+          gap: 10px;
+          padding: 9px 12px;
         }
-        .assessment-catalog__subject-card:hover {
-          transform: none;
+        .assessment-catalog__subject-card:nth-child(even) {
+          border-left: 0;
+        }
+        .assessment-catalog__subject-card + button {
+          border-top: var(--rule);
+        }
+        .directory__page {
+          min-width: 0;
+          padding: 0;
+          justify-content: center;
+        }
+        .directory__page > span {
+          display: none;
+        }
+        input {
+          width: 100%;
+        }
+        .directory__filters button {
+          font-size: 14px;
+          padding-inline: 10px;
+        }
+        .directory__filters {
+          gap: 6px;
         }
       }
     `,
   ],
 })
-export class CatalogOverviewComponent {
+export class CatalogOverviewComponent implements OnChanges {
+  readonly vm = inject(DirectoryViewModel);
+  readonly icons = ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark'].map((t) =>
+    art('search-' + t + '.svg')
+  );
   readonly info = subjectInfo;
-
+  readonly status = subjectState;
   readonly subjects = input.required<LearnerSubjectDto[]>();
+  readonly history = output();
   readonly openSubject = output<Subject>();
-  readonly isInProgress = (test: LearnerTestDto) =>
-    test.status === 'in-progress';
-  readonly isAvailable = (test: LearnerTestDto) =>
-    test.status === 'available';
+  ngOnChanges() {
+    this.vm.setCatalog(this.subjects());
+  }
 }

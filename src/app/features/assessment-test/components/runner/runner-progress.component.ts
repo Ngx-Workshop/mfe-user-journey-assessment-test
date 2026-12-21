@@ -1,224 +1,132 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import type { AttemptQuestionsDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import { subjectInfo } from '../../models/assessment.models';
-
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { numberLabel } from '../../utils/presentation';
 @Component({
   selector: 'ngx-runner-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatProgressBarModule],
   template: `
-    @let data = questions();
-    <aside class="assessment-runner__outline">
-      <div class="assessment-runner__outline-heading">
-        <strong>Your progress</strong
-        ><span>{{ answered() }}/{{ answers().length }}</span>
-      </div>
-      <div class="assessment-ui__progress-track">
-        <span
-          [style.width.%]="(answered() / answers().length) * 100"
-        ></span>
-      </div>
-      <nav
-        class="assessment-runner__navigator"
-        aria-label="Question navigation"
-      >
-        @for (q of data.testQuestions; track $index) {
+    <section class="assess__card">
+      <h3>Your progress</h3>
+      <b>{{ answered() }} of {{ answers().length }} answered</b>
+      <mat-progress-bar
+        aria-label="Questions answered"
+        [value]="(100 * answered()) / (answers().length || 1)"
+      />
+      <nav aria-label="Questions">
+        @for (answer of answers(); track $index) {
           <button
-            class="assessment-runner__step"
-            [class.assessment-runner__step--selected]="
-              !review() && current() === $index
-            "
-            [class.assessment-runner__step--answered]="
-              !!answers()[$index]
-            "
-            [attr.aria-current]="
-              !review() && current() === $index ? 'step' : null
-            "
             [disabled]="submitting()"
+            [attr.aria-label]="'Question ' + ($index + 1) + (answer ? ', answered' : ', unanswered')"
+            [attr.aria-current]="current() === $index ? 'step' : null"
+            [class.progress__answered]="!!answer"
             (click)="go.emit($index)"
           >
-            <span class="assessment-runner__number">{{
-              $index + 1
-            }}</span
-            >Question {{ $index + 1
-            }}<mat-icon>{{
-              answers()[$index]
-                ? 'check_circle'
-                : 'radio_button_unchecked'
-            }}</mat-icon>
+            {{ number($index + 1) }} <span aria-hidden="true">{{ answer ? '✓' : '○' }}</span>
           </button>
         }
-        <button
-          class="assessment-runner__step"
-          [class.assessment-runner__step--selected]="review()"
-          (click)="showReview.emit()"
-          [disabled]="submitting()"
-        >
-          <mat-icon>fact_check</mat-icon>Review answers
-        </button>
       </nav>
-      <div class="assessment-runner__save-status" role="status">
-        <mat-icon>{{
-          saveError()
-            ? 'cloud_off'
-            : pending()
-              ? 'sync'
-              : 'cloud_done'
-        }}</mat-icon
-        >{{
-          saveError()
-            ? 'Changes not saved'
-            : pending()
-              ? 'Saving your answers…'
-              : 'All changes saved'
-        }}
-      </div>
-      @if (saveError()) {
-        <p class="assessment-runner__save-error" role="alert">
-          {{ saveError() }}
-        </p>
-        <button
-          mat-button
-          (click)="save.emit()"
-          [disabled]="pending() > 0"
-        >
+      <p role="status" [class.progress__failed]="saveError()">
+        {{ pending() ? 'Saving changes…' : saveError() ? 'Changes not saved' : '✓  All changes saved' }}
+      </p>
+    </section>
+    @if (saveError()) {
+      <aside class="assess__card" role="alert">
+        <span class="assess__label">Save interrupted</span>
+        <p>{{ saveError() }} Your choice is still here. Retry saving before leaving or submitting.</p>
+        <button mat-flat-button class="assess__action" [disabled]="pending() > 0" (click)="save.emit()">
           Retry saving
         </button>
-      }
-      <p class="assessment-runner__tip">
-        There’s no timer. Take a breath, think it through, and make it
-        yours.
-      </p>
-    </aside>
+      </aside>
+    } @else {
+      <aside class="assess__note">
+        <span class="assess__label">What happens next</span>
+        {{
+          checkpoint()
+            ? 'Submitting saves your workshop checkpoint.'
+            : entry()
+              ? 'Submit your answers to unlock ' + subject() + ' workshops.'
+              : 'Submit your answers to progress to the next level.'
+        }}
+        A perfect score also earns a proficiency pass.
+      </aside>
+    }
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(('progress-track'));
-      .assessment-runner__outline {
-        min-width: 0;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        padding: 24px 16px;
-        background: var(--panel);
+      section,
+      aside {
+        padding: clamp(18px, 2cqi, 26px);
       }
-      .assessment-runner__outline-heading {
-        display: flex;
-        justify-content: space-between;
-        font-size: 12px;
-        margin: 0 4px 15px;
-        color: var(--muted);
+      b {
+        display: block;
+        margin: 22px 0 12px;
       }
-      .assessment-runner__outline .assessment-ui__progress-track {
-        margin: 0 4px 20px;
+      mat-progress-bar {
+        --mat-progress-bar-active-indicator-height: 8px;
+        --mat-progress-bar-track-height: 8px;
+        --mat-progress-bar-active-indicator-color: var(--ngx-color-action);
+        --mat-progress-bar-track-color: var(--ngx-color-border);
+        border-radius: 4px;
       }
-      .assessment-runner__navigator {
+      nav {
         display: grid;
-        gap: 4px;
-      }
-      .assessment-runner__step {
-        display: flex;
-        align-items: center;
+        grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
         gap: 10px;
-        padding: 11px 10px;
-        background: transparent;
-        border: 0;
-        border-radius: 10px;
-        color: var(--muted);
-        font-size: 12px;
-        text-align: left;
+        margin: 28px 0;
       }
-      .assessment-runner__step > mat-icon:last-child {
-        margin-left: auto;
-        font-size: 16px;
-        height: 16px;
-        width: 16px;
-      }
-      .assessment-runner__step.assessment-runner__step--selected {
-        background: var(--secondary-soft);
-        color: var(--on-secondary-soft);
-        font-weight: 700;
-      }
-      .assessment-runner__step.assessment-runner__step--answered
-        mat-icon {
-        color: var(--accent);
-      }
-      .assessment-runner__number {
-        display: grid;
-        place-items: center;
-        width: 23px;
-        height: 23px;
-        border-radius: 7px;
-        background: var(--soft);
-        font-size: 11px;
-        flex-shrink: 0;
-      }
-      .assessment-runner__save-status {
+      nav button {
+        border: var(--rule);
+        border-radius: var(--ngx-radius);
+        min-height: 54px;
         display: flex;
         align-items: center;
-        gap: 8px;
-        font-size: 11px;
-        color: var(--accent);
-        border-top: 1px solid var(--line);
-        padding: 20px 4px 0;
-        margin-top: 20px;
+        justify-content: space-evenly;
+        background: var(--ngx-color-canvas);
+        font: 500 16px var(--ngx-font-mono);
       }
-      .assessment-runner__save-status mat-icon {
-        font-size: 17px;
-        width: 17px;
-        height: 17px;
+      nav button.progress__answered {
+        background: var(--ngx-color-mint);
+        color: var(--positive);
       }
-      .assessment-runner__tip {
-        font-size: 11px;
-        padding: 18px 4px 0;
+      nav button[aria-current] {
+        background: var(--ngx-color-action);
+        color: var(--ngx-color-on-action);
+        border-color: transparent;
       }
-      .assessment-runner__save-error {
-        font-size: 12px;
-        margin-top: 12px;
-        color: var(--mat-sys-error);
+      nav button:hover {
+        border-color: var(--ngx-color-secondary);
       }
-      @media (max-width: 850px) {
-        .assessment-runner__outline {
-          padding: 18px;
-        }
-        .assessment-runner__navigator {
-          display: flex;
-          overflow-x: auto;
-        }
-        .assessment-runner__step {
-          flex-shrink: 0;
-        }
-        .assessment-runner__tip {
-          display: none;
-        }
-        .assessment-runner__save-status {
-          margin-top: 10px;
-          padding-top: 12px;
-        }
+      section p {
+        color: var(--ngx-color-success);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      section p.progress__failed,
+      aside.assess__card .assess__label {
+        color: var(--ngx-color-error);
+      }
+      aside {
+        margin-top: 24px;
+      }
+      aside p {
+        margin: 18px 0;
       }
     `,
   ],
 })
 export class RunnerProgressComponent {
-  readonly info = subjectInfo;
-
-  readonly questions = input.required<AttemptQuestionsDto>();
   readonly answers = input.required<string[]>();
   readonly answered = input.required<number>();
   readonly current = input.required<number>();
-  readonly review = input(false);
   readonly pending = input(0);
   readonly saveError = input('');
   readonly submitting = input(false);
+  readonly subject = input.required<string>();
+  readonly checkpoint = input(false);
+  readonly entry = input(false);
   readonly go = output<number>();
-  readonly showReview = output<void>();
-  readonly save = output<void>();
+  readonly save = output();
+  readonly number = numberLabel;
 }

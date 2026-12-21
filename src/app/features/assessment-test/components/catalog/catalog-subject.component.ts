@@ -1,242 +1,215 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { NgxStatus } from '@tmdjr/ngx-workshop-design-system';
-import type { LearnerSubjectDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import {
-  subjectInfo,
-  TestSelection,
-} from '../../models/assessment.models';
+import type {
+  LearnerAttemptDto,
+  LearnerSubjectDto,
+} from '@tmdjr/service-nestjs-assessment-test-contracts';
+import { TestSelection, subjectInfo } from '../../models/assessment.models';
+import { JourneyHeroComponent } from '../journey/journey-hero.component';
+import { numberLabel, savedCount } from '../../utils/presentation';
 
 @Component({
   selector: 'ngx-catalog-subject',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, NgxStatus],
+  imports: [MatButtonModule, NgxStatus, JourneyHeroComponent],
   template: `
     @let subject = selected();
-
-    <div class="assessment-catalog__subject-intro">
-      <span
-        class="assessment-catalog__subject-mark"
-        [style.--subject-color]="info(subject).color"
-        >{{ info(subject).mark }}</span
-      >
-      <div>
-        <span class="assessment-ui__eyebrow"
-          >EXPLORE YOUR NEXT LEVEL</span
+    @let name = info(subject).name;
+    @if (entry(); as test) {
+      <header class="assess__heading">
+        <span class="assess__label"
+          >{{ checkpoint() ? workshop() : 'Workshop library' }} &nbsp; / &nbsp; {{ name }}</span
         >
-        <h2>{{ info(subject).name }} assessments</h2>
-        <p>{{ info(subject).description }}</p>
-      </div>
-    </div>
-    <div class="assessment-catalog__subject-summary">
-      <span
-        ><strong>{{ subject.completedCount }}</strong> completed</span
-      ><span
-        ><strong>{{
-          subject.highestPassedLevel
-            ? 'Level ' + subject.highestPassedLevel
-            : '—'
-        }}</strong>
-        highest passed</span
-      ><span
-        ><strong>{{
-          subject.accuracy === null ? '—' : subject.accuracy + '%'
-        }}</strong>
-        accuracy</span
-      >
-    </div>
-    <p class="assessment-ui__explanation">
-      Choose any available test, or pick up where you left off.
-      Completing one test unlocks the next level. Other tests at
-      unlocked levels remain available.
-    </p>
-    <div class="assessment-catalog__test-list">
-      @for (test of subject.tests; track test.id) {
-        <article
-          class="assessment-catalog__test-row"
-          [class.assessment-catalog__test-row--locked]="
-            test.status === 'locked'
-          "
-        >
-          <div class="assessment-catalog__level">
-            {{ test.level.toString().padStart(2, '0') }}
-          </div>
-          <div class="assessment-ui__row-title">
-            <span class="assessment-ui__eyebrow"
-              >LEVEL {{ test.level }}</span
-            >
-            <h3>{{ test.name }}</h3>
-            <p>
-              {{ test.questionCount }}
-              {{
-                test.questionCount === 1 ? 'question' : 'questions'
-              }}
-              · Untimed · One answer per question
-            </p>
-            @if (test.status === 'locked') {
-              <small
-                >Complete one test at each earlier level first, or
-                resume your active test. Missing levels must be
-                published before you can continue.</small
-              >
-            }
-          </div>
-          <div class="assessment-catalog__test-actions">
-            <ngx-status
-              [label]="labels[test.status]"
-              [tone]="test.status === 'completed' ? 'success' : test.status === 'in-progress' ? 'warning' : 'info'"
-            />
-            @if (test.status !== 'locked') {
-              <button
-                mat-flat-button
-                [disabled]="busy()"
-                (click)="
-                  openTest.emit({ subject: subject.subject, test })
-                "
-              >
-                {{
-                  test.status === 'completed'
-                    ? 'View result'
-                    : test.status === 'in-progress'
-                      ? 'Resume test'
-                      : 'Start test'
-                }}<mat-icon>arrow_forward</mat-icon>
-              </button>
-            } @else {
-              <mat-icon aria-label="Locked assessment"
-                >lock_outline</mat-icon
-              >
-            }
-          </div>
-        </article>
-      } @empty {
-        <div class="assessment-ui__empty">
-          <mat-icon>auto_stories</mat-icon>
-          <h3>More learning is on the way</h3>
+        <h1>{{ checkpoint() ? 'Workshop checkpoint' : 'Start learning ' + name }}</h1>
+      </header>
+      <article class="assessment-catalog__test-row">
+        <ngx-journey-hero>
+          <span class="assess__label">{{ checkpoint() ? 'Workshop checkpoint' : 'Subject entry' }}</span>
+          <h2>{{ test.name }}</h2>
           <p>
-            No assessments have been published for this subject yet.
+            {{ test.questionCount }} {{ test.questionCount === 1 ? 'question' : 'questions' }} &nbsp; /
+            &nbsp; One answer per question &nbsp; / &nbsp; No time limit
           </p>
-        </div>
-      }
-    </div>
+          <button
+            mat-flat-button
+            class="assess__action"
+            [disabled]="busy()"
+            (click)="openTest.emit({ subject: subject.subject, test })"
+          >
+            Start assessment
+          </button>
+        </ngx-journey-hero>
+      </article>
+      <div class="subject__split">
+        <article class="assess__card">
+          <h3>{{ checkpoint() ? 'Complete your workshop' : 'Unlock ' + name + ' workshops' }}</h3>
+          <p>
+            {{
+              checkpoint()
+                ? 'Submit this checkpoint for ' + workshop() + '.'
+                : 'Submit your answers to unlock Level 1.'
+            }}
+            Completion counts even if you miss a question.
+          </p>
+          <b>✓ &nbsp; Every answer correct earns a proficiency pass.</b>
+        </article>
+        <aside class="assess__note">
+          <span class="assess__label">Before you start</span>
+          <p>✓ &nbsp; Answers save as you go.</p>
+          <p>✎ &nbsp; Review before submitting.</p>
+          <p>● &nbsp; Submission is final.</p>
+        </aside>
+      </div>
+    } @else {
+      <header class="assess__heading">
+        <span class="assess__label">Assessments &nbsp; / &nbsp; {{ name }}</span>
+        <h1>{{ name }} assessments</h1>
+        <p>Choose an available assessment, resume a test, or review a completed assessment.</p>
+      </header>
+      <div class="subject__split">
+        <section class="assess__card">
+          <h3>Your assessments</h3>
+          @for (test of subject.tests; track test.id) {
+            @let attempt = byId().get(test.attemptId || '');
+            <article class="assessment-catalog__test-row">
+              <div>
+                <span class="assess__label">Level {{ number(test.level) }}</span>
+                <h4>{{ test.name }}</h4>
+                <small>
+                  @if (test.status === 'locked') {
+                    Complete a test at each earlier level or resume your active test.
+                  } @else if (attempt) {
+                    {{ attempt.completed ? attempt.score : saved(attempt) }} of
+                    {{ attempt.questionCount }}
+                    {{
+                      attempt.completed
+                        ? attempt.passed
+                          ? 'correct · Passed'
+                          : 'correct · Needs practice'
+                        : 'answers saved'
+                    }}
+                  } @else {
+                    {{ test.questionCount }} {{ test.questionCount === 1 ? 'question' : 'questions' }} ·
+                    Untimed
+                  }
+                </small>
+              </div>
+              <div class="subject__actions">
+                <ngx-status
+                  [label]="labels[test.status]"
+                  [tone]="
+                    test.status === 'completed'
+                      ? 'success'
+                      : test.status === 'in-progress'
+                        ? 'warning'
+                        : 'info'
+                  "
+                />
+                @if (test.status !== 'locked') {
+                  <button
+                    mat-flat-button
+                    class="assess__action"
+                    [disabled]="busy()"
+                    (click)="openTest.emit({ subject: subject.subject, test })"
+                  >
+                    {{
+                      test.status === 'completed'
+                        ? 'View result'
+                        : test.status === 'in-progress'
+                          ? 'Resume test'
+                          : 'Start test'
+                    }}
+                  </button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p>No assessments have been published for this subject yet.</p>
+          }
+        </section>
+        <aside class="assess__note">
+          <span class="assess__label">Highest passed</span>
+          <h2>
+            {{
+              subject.highestPassedLevel ? 'Level ' + subject.highestPassedLevel : 'No passed levels yet'
+            }}
+          </h2>
+          <p>
+            Completing a test opens the next level. A perfect score updates your highest passed level.
+          </p>
+        </aside>
+      </div>
+    }
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(
-        ('empty', 'explanation', 'eyebrow', 'row-title')
-      );
-      .assessment-catalog__subject-mark {
+      .subject__split {
         display: grid;
-        place-items: center;
-        width: 52px;
-        height: 58px;
-        color: var(--subject-color);
-        background: color-mix(
-          in srgb,
-          var(--subject-color) 9%,
-          var(--panel)
-        );
-        font-size: 32px;
-        font-weight: 800;
-        border-radius: 16px;
+        grid-template-columns: 1.95fr minmax(260px, 1fr);
+        gap: 30px;
+        align-items: start;
       }
-      .assessment-catalog__subject-intro {
-        display: flex;
-        gap: 22px;
-        align-items: center;
+      .assess__card {
+        padding: var(--pad);
       }
-      .assessment-catalog__subject-intro p {
-        font-size: 14px;
-        margin-top: 10px;
+      h2 {
+        margin: 14px 0;
       }
-      .assessment-catalog__subject-summary {
-        display: flex;
-        gap: 35px;
-        padding: 22px 0;
-        margin-top: 25px;
-        border-bottom: 1px solid var(--line);
-        font-size: 12px;
-        color: var(--muted);
+      h3 {
+        margin-bottom: 20px;
       }
-      .assessment-catalog__subject-summary strong {
-        color: var(--accent);
+      h4 {
+        font-size: 19px;
+        margin: 4px 0;
+      }
+      p {
+        margin: 12px 0;
+      }
+      b {
         display: block;
-        font-size: 22px;
-        margin-bottom: 6px;
+        color: var(--ngx-color-success);
+        margin-top: 20px;
       }
-      .assessment-catalog__test-list {
-        display: grid;
-        gap: 14px;
+      ngx-journey-hero h2 {
+        font-size: clamp(32px, 4cqi, var(--large));
       }
-      .assessment-catalog__test-row {
-        display: flex;
-        gap: 22px;
-        align-items: center;
-        padding: 25px;
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        background: var(--panel);
-      }
-      .assessment-catalog__level {
-        font-size: 28px;
-        color: var(--accent);
-        font-weight: 600;
-        width: 45px;
-        flex-shrink: 0;
-      }
-      .assessment-catalog__test-row h3 {
+      ngx-journey-hero p {
+        margin: 16px 0 22px;
         font-size: 18px;
       }
-      .assessment-catalog__test-row p,
-      .assessment-catalog__test-row small {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .assessment-catalog__test-actions {
+      section article {
         display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 14px;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 0;
+        border-top: var(--rule);
       }
-      .assessment-catalog__test-actions button {
-        font-size: 12px;
+      .subject__actions {
+        display: grid;
+        gap: 8px;
+        justify-items: end;
+        flex: none;
       }
-      .assessment-catalog__test-row--locked {
-        background: var(--soft);
-      }
-      .assessment-catalog__test-row--locked
-        .assessment-catalog__level {
+      small {
         color: var(--muted);
+        font-size: 15px;
       }
-      @media (max-width: 720px) {
-        .assessment-catalog__test-row {
+      @container (max-width:880px) {
+        .subject__split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @container (max-width:550px) {
+        section article {
+          display: block;
+        }
+        .subject__actions {
+          display: flex;
           flex-wrap: wrap;
-          padding: 20px;
-          gap: 14px;
-        }
-        .assessment-catalog__test-actions {
-          width: 100%;
-          flex-direction: row;
+          margin-top: 14px;
           align-items: center;
-          justify-content: space-between;
-        }
-        .assessment-catalog__subject-summary {
-          gap: 20px;
-        }
-        .assessment-catalog__subject-intro {
-          align-items: flex-start;
-        }
-        .assessment-catalog__subject-intro
-          .assessment-catalog__subject-mark {
-          flex-shrink: 0;
         }
       }
     `,
@@ -244,10 +217,20 @@ import {
 })
 export class CatalogSubjectComponent {
   readonly info = subjectInfo;
-
+  readonly saved = savedCount;
+  readonly number = numberLabel;
   readonly selected = input.required<LearnerSubjectDto>();
   readonly busy = input(false);
+  readonly attempts = input.required<LearnerAttemptDto[]>();
+  readonly checkpoint = input(false);
+  readonly workshop = input('');
   readonly openTest = output<TestSelection>();
+  readonly byId = computed(() => new Map(this.attempts().map((a) => [a._id, a])));
+  readonly entry = computed(() => {
+    const { tests, completedCount } = this.selected();
+    if (tests.length !== 1 || tests[0].status !== 'available') return null;
+    return this.checkpoint() || (!completedCount && tests[0].level === 1) ? tests[0] : null;
+  });
   readonly labels = {
     available: 'Ready to start',
     'in-progress': 'In progress',

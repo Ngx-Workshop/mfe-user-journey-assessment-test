@@ -1,180 +1,229 @@
-@use 'sass:list';
-
-@mixin foundation($elements: ()) {
-  :host {
-    display: block;
+// Scope the design-system adjustments to this remote, including projected Material content.
+@mixin foundation {
+  .assessment-journey__journey:where(.ngx-design-system) {
+    --ink: var(--ngx-color-text);
+    --accent: var(--ngx-color-primary);
+    --muted: var(--ngx-color-muted);
+    --rule: var(--ngx-rule-width) solid var(--ngx-color-border);
+    --radius: calc(var(--ngx-radius) + 2px);
+    --large: 54px;
+    --medium: 38px;
+    --small: 30px;
+    --hint: var(--ngx-color-secondary);
+    --positive: var(--ngx-color-success);
+    --band-action: white;
+    --pad: clamp(18px, 2.3cqi, 32px);
+    container-type: inline-size;
+    min-height: 100dvh;
+    background: var(--ngx-color-canvas);
     color: var(--ink);
-    font-family: inherit;
-  }
-  * {
-    box-sizing: border-box;
-  }
-  h2,
-  h3,
-  p {
-    margin: 0;
+    font: 400 16px/1.5 var(--ngx-font-body);
     overflow-wrap: anywhere;
-  }
-  h2 {
-    font-size: clamp(24px, 3vw, 32px);
-    letter-spacing: -0.8px;
-    line-height: 1.2;
-  }
-  h3 {
-    font-size: 20px;
-    letter-spacing: -0.3px;
-  }
-  p {
-    color: var(--muted);
-    line-height: 1.65;
-  }
-  button {
-    font-family: inherit;
-  }
-  button:not(:disabled),
-  a {
-    cursor: pointer;
-  }
-  button:focus-visible,
-  a:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 4px;
-  }
-  @if list.index($elements, 'eyebrow') {
-    .assessment-ui__eyebrow {
+    * {
+      box-sizing: border-box;
+    }
+    :where(h1, h2, h3, p, figure) {
+      margin: 0;
+    }
+    :where(h1, h2, h3) {
+      font: 400 var(--small) / 1.16 var(--ngx-font-heading);
+      letter-spacing: -0.025em;
+    }
+    h1 {
+      font-size: clamp(32px, 4.4cqi, var(--large));
+      letter-spacing: -0.035em;
+    }
+    h2 {
+      font-size: clamp(25px, 3.2cqi, var(--medium));
+    }
+    :where(button) {
+      font: inherit;
+      background: none;
+      border: none;
+      color: inherit;
+      padding: 0;
+    }
+    :where(button:not(:disabled), a) {
+      cursor: pointer;
+    }
+    :where(button:disabled) {
+      opacity: 0.62;
+    }
+    :where(button, a, input):focus-visible {
+      outline: 3px solid var(--ngx-color-secondary);
+      outline-offset: 3px;
+    }
+    .assess__label {
+      font: 500 13px/20px var(--ngx-font-mono);
       display: block;
-      font-size: 10px;
-      font-weight: 750;
-      letter-spacing: 1.8px;
-      color: var(--accent);
-      margin-bottom: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ngx-color-secondary);
+    }
+    .assess__link {
+      font-weight: var(--ngx-label-weight);
+      color: var(--ngx-color-secondary);
+      text-decoration: none;
+      min-height: 40px;
+    }
+    .assess__link:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .assess__action {
+      min-height: 48px;
+      height: auto;
+      padding: 10px 24px;
+      font: var(--ngx-label-weight) 15px/22px var(--ngx-font-body);
+      border-radius: var(--ngx-radius);
+      border: var(--ngx-action-border, none);
+      box-shadow: var(--ngx-depth);
+      white-space: normal;
+      max-width: 100%;
     }
   }
-  @if list.index($elements, 'section-heading') {
-    .assessment-ui__section-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 26px;
+}
+@mixin surfaces {
+  .assessment-journey__journey.ngx-design-system {
+    .assess__heading {
+      margin-bottom: clamp(24px, 3cqi, 44px);
+    }
+    .assess__heading h1 {
+      margin: 14px 0 10px;
+    }
+    .assess__heading p {
+      font-size: clamp(16px, 1.5cqi, 19px);
+      color: var(--muted);
+    }
+    .assess__card,
+    .assess__note,
+    .assess__band {
+      border-radius: var(--radius);
+      border: var(--rule);
+      box-shadow: var(--ngx-depth);
+      min-width: 0;
+      background: var(--ngx-color-surface);
+    }
+    .assess__note {
+      padding: var(--pad);
+      background: var(--ngx-color-tint);
+      color: var(--note-ink, var(--ink));
+    }
+    .assess__note .assess__label {
+      color: inherit;
+      margin-bottom: 18px;
+    }
+    .assess__band {
+      position: relative;
+      background: var(--ngx-color-band);
+      color: white;
+      overflow: hidden;
+      border-color: var(--band-border, transparent);
+    }
+    .assess__band .assess__label {
+      color: var(--band-action);
+    }
+    .assess__band .assess__action {
+      background: var(--band-action);
+      color: var(--ngx-color-deep);
+      min-width: min(216px, 100%);
+    }
+    .assess__band .assess__link {
+      color: white;
+    }
+    .assess__band :focus-visible {
+      outline-color: white;
     }
   }
-  @if list.index($elements, 'section-heading') {
-    .assessment-ui__section-heading p {
-      margin-top: 10px;
-      font-size: 14px;
+  [data-ngx-theme^='rewind-'] .assessment-journey__journey.ngx-design-system {
+    --large: 46px;
+    --medium: 32px;
+    --small: 25px;
+    --hint: var(--ngx-color-deep);
+    --positive: var(--ngx-color-deep);
+    --note-ink: var(--ngx-color-deep);
+    --band-action: var(--ngx-color-accent);
+    --band-border: var(--ngx-color-border);
+    --radius: var(--ngx-radius);
+    .assess__band::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 7px;
+      background: linear-gradient(
+        var(--ngx-color-accent) 33%,
+        var(--ngx-color-action) 33% 66%,
+        var(--ngx-color-mint) 66%
+      );
     }
   }
-  @if list.index($elements, 'badge') {
-    .assessment-ui__badge {
+}
+@mixin layout {
+  .assessment-journey__journey.ngx-design-system {
+    ngx-runner-question {
+      .mdc-form-field {
+        display: flex;
+        width: 100%;
+        min-height: 62px;
+      }
+      .mdc-label {
+        display: flex;
+        align-items: baseline;
+        flex: 1;
+        cursor: pointer;
+        padding: 17px 8px;
+        color: inherit;
+        font: 400 16px/1.5 var(--ngx-font-body);
+      }
+      .question__selected .mdc-label {
+        font-weight: 600;
+        color: var(--note-ink, var(--ink));
+      }
+    }
+    .assess__split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(296px, 31%);
+      gap: clamp(20px, 2.4cqi, 34px);
+      align-items: start;
+    }
+    .assess__pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 30px;
-      font-size: 11px;
-      font-weight: 650;
-      padding: 7px 11px;
-      background: var(--soft);
-      color: var(--muted);
-      white-space: nowrap;
+      width: fit-content;
+      background: var(--ngx-color-tint);
+      color: var(--hint);
+      font: var(--ngx-label-weight) 13px/20px var(--ngx-font-body);
+      padding: 5px 14px;
+      border-radius: var(--ngx-filter-radius);
     }
-  }
-  @if list.index($elements, 'badge') {
-    .assessment-ui__badge.assessment-ui__badge--success {
-      background: var(--primary-soft);
-      color: var(--on-primary-soft);
+    .assess__pill--success {
+      background: var(--ngx-color-mint);
+      color: var(--positive);
     }
-  }
-  @if list.index($elements, 'badge') {
-    .assessment-ui__badge.assessment-ui__badge--active {
-      background: var(--tertiary-soft);
-      color: var(--on-tertiary-soft);
+    .assess__pill--warning {
+      background: var(--ngx-color-accent);
+      color: var(--ngx-color-deep);
     }
-  }
-  @if list.index($elements, 'row-title') {
-    .assessment-ui__row-title {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      text-align: left;
-      flex: 1;
-      min-width: 0;
-    }
-  }
-  @if list.index($elements, 'row-title') {
-    .assessment-ui__row-title strong {
-      font-size: 14px;
-    }
-  }
-  @if list.index($elements, 'row-title') {
-    .assessment-ui__row-title span {
-      font-size: 12px;
-      color: var(--muted);
-    }
-  }
-  @if list.index($elements, 'row-title') {
-    .assessment-ui__row-title .assessment-ui__eyebrow {
-      font-size: 9px;
-      margin: 0;
-    }
-  }
-  @if list.index($elements, 'mini-mark') {
-    .assessment-ui__mini-mark {
-      display: grid;
-      place-items: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: var(--soft);
-      font-size: 20px;
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-  }
-  @if list.index($elements, 'empty') {
-    .assessment-ui__empty {
-      padding: 55px 20px;
+    .assess__empty {
+      padding: var(--pad);
       text-align: center;
-      border: 1px dashed var(--line);
-      border-radius: 20px;
     }
-  }
-  @if list.index($elements, 'empty') {
-    .assessment-ui__empty mat-icon {
-      color: var(--accent);
-      margin-bottom: 14px;
-      font-size: 36px;
-      width: 36px;
-      height: 36px;
+    .assess__error {
+      padding: 18px;
+      border: var(--rule);
+      border-radius: var(--radius);
+      margin-block: 16px;
+      color: var(--ngx-color-error);
+      background: var(--ngx-color-surface);
     }
-  }
-  @if list.index($elements, 'empty') {
-    .assessment-ui__empty p {
-      font-size: 14px;
-      margin-top: 10px;
+    .assess__back {
+      margin-top: 24px;
     }
-  }
-  @if list.index($elements, 'explanation') {
-    .assessment-ui__explanation {
-      font-size: 12px;
-      margin: 18px 0 26px;
-    }
-  }
-  @if list.index($elements, 'progress-track') {
-    .assessment-ui__progress-track {
-      height: 5px;
-      overflow: hidden;
-      border-radius: 10px;
-      background: var(--soft);
-    }
-  }
-  @if list.index($elements, 'progress-track') {
-    .assessment-ui__progress-track span {
-      display: block;
-      background: var(--accent);
-      height: 100%;
-      border-radius: 10px;
-      transition: width 0.25s;
+    @container (max-width:850px) {
+      .assess__split {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   }
 }

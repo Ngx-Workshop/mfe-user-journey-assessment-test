@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import type { LearnerAttemptDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
 import { subjectInfo } from '../../models/assessment.models';
@@ -25,40 +24,42 @@ import { RunnerReviewComponent } from '../../components/runner/runner-review.com
   providers: [RunnerViewModel],
   imports: [
     MatButtonModule,
-    MatIconModule,
     MatProgressBarModule,
     RunnerProgressComponent,
     RunnerQuestionComponent,
     RunnerReviewComponent,
   ],
   template: `
-    <div class="assessment-runner__runner-heading">
-      <div>
-        <span class="assessment-ui__eyebrow"
-          >{{ info(attempt()).name }} · LEVEL
-          {{ attempt().level }}</span
-        >
-        <h2>{{ attempt().testName }}</h2>
-      </div>
-      <button
-        mat-stroked-button
-        [disabled]="pending() > 0 || !!saveError() || submitting()"
-        (click)="exit.emit()"
-      >
-        <mat-icon>pause</mat-icon>Save & exit
-      </button>
-    </div>
+    @let name = info(attempt()).name;
+    @let context =
+      checkpoint()
+        ? 'Workshop checkpoint'
+        : attempt().level === 1
+          ? 'Subject entry'
+          : 'Level ' + attempt().level;
+    <header class="assess__heading">
+      @if (review()) {
+        <span class="assess__label">{{ attempt().testName }} &nbsp; / &nbsp; Review</span>
+        <h1>Review your answers</h1>
+        <p>You can change any answer now. Once you submit, your answers are final.</p>
+      } @else {
+        <span class="assess__label">{{ name }} &nbsp; / &nbsp; {{ context }}</span>
+        <div>
+          <h1>{{ attempt().testName }}</h1>
+          <button class="assess__link" [disabled]="!vm.canLeave()" (click)="exit.emit()">
+            Save &amp; exit
+          </button>
+        </div>
+      }
+    </header>
     @if (loading()) {
-      <mat-progress-bar
-        mode="indeterminate"
-        aria-label="Loading questions"
-      />
+      <mat-progress-bar mode="indeterminate" aria-label="Loading questions" />
     }
     @if (storageWarning()) {
       <p role="status">{{ storageWarning() }}</p>
     }
     @if (error()) {
-      <div class="assessment-runner__error" role="alert">
+      <div class="assess__error" role="alert">
         <p>{{ error() }}</p>
         @if (!questions()) {
           <button mat-button (click)="load()">Try again</button>
@@ -66,110 +67,63 @@ import { RunnerReviewComponent } from '../../components/runner/runner-review.com
       </div>
     }
     @if (questions(); as data) {
-      <div class="assessment-runner__runner-layout">
-        <ngx-runner-progress
+      @if (review()) {
+        <ngx-runner-review
           [questions]="data"
           [answers]="answers()"
           [answered]="answered()"
-          [current]="current()"
-          [review]="review()"
           [pending]="pending()"
           [saveError]="saveError()"
           [submitting]="submitting()"
-          (go)="go($event)"
-          (showReview)="reviewChange.emit({ review: true })"
+          [canSubmit]="vm.canSubmit()"
+          [subject]="name"
+          [context]="context"
           (save)="save()"
+          (go)="go($event)"
+          (submit)="submit()"
         />
-        <div
-          class="assessment-runner__workspace"
-          [attr.aria-busy]="submitting()"
-        >
-          @if (review()) {
-            <ngx-runner-review
-              [questions]="data"
-              [answers]="answers()"
-              [answered]="answered()"
-              [pending]="pending()"
-              [saveError]="saveError()"
-              [submitting]="submitting()"
-              [canSubmit]="vm.canSubmit()"
-              (go)="go($event)"
-              (submit)="submit()"
-            />
-          } @else if (question(); as q) {
-            <ngx-runner-question
-              [question]="q"
-              [current]="current()"
-              [answers]="answers()"
-              [submitting]="submitting()"
-              [control]="control"
-              (go)="go($event)"
-              (showReview)="reviewChange.emit({ review: true })"
-            />
-          }
+      } @else if (question(); as q) {
+        <div class="assess__split">
+          <ngx-runner-question
+            [question]="q"
+            [current]="current()"
+            [answers]="answers()"
+            [control]="control"
+            [submitting]="submitting()"
+            [blocked]="!vm.canLeave()"
+            (go)="go($event)"
+            (showReview)="reviewChange.emit({ review: true })"
+          />
+          <ngx-runner-progress
+            [answers]="answers()"
+            [answered]="answered()"
+            [current]="current()"
+            [pending]="pending()"
+            [saveError]="saveError()"
+            [submitting]="submitting()"
+            [subject]="name"
+            [checkpoint]="checkpoint()"
+            [entry]="attempt().level === 1"
+            (go)="go($event)"
+            (save)="save()"
+          />
         </div>
-      </div>
+      } @else {
+        <p role="status">This assessment has no questions yet.</p>
+      }
     }
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(('eyebrow'));
-      .assessment-runner__runner-heading {
+      header div {
         display: flex;
-        justify-content: space-between;
-        gap: 20px;
         align-items: center;
-        margin-bottom: 30px;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
       }
-      .assessment-runner__runner-heading h2 {
-        font-size: 27px;
-      }
-      .assessment-runner__runner-heading button {
-        white-space: nowrap;
-      }
-      .assessment-runner__runner-layout {
-        display: grid;
-        grid-template-columns: 240px minmax(0, 1fr);
-        gap: 25px;
-        align-items: start;
-      }
-      .assessment-runner__workspace {
-        min-width: 0;
-        padding: 35px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        min-height: 430px;
-      }
-      .assessment-runner__error {
-        background: var(--error-soft);
-        padding: 16px;
-        border-radius: 12px;
-        font-size: 13px;
-        color: var(--on-error-soft);
-        margin: 20px 0;
-      }
-      .assessment-runner__error p {
-        color: inherit;
-      }
-      @media (max-width: 850px) {
-        .assessment-runner__runner-layout {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        .assessment-runner__workspace {
-          min-width: 0;
-          padding: 24px;
-        }
-      }
-      @media (max-width: 600px) {
-        .assessment-runner__runner-heading {
-          align-items: flex-start;
-          flex-direction: column;
-        }
-        .assessment-runner__runner-heading h2 {
-          font-size: 23px;
-        }
+      header button {
+        flex: none;
       }
     `,
   ],
@@ -177,6 +131,7 @@ import { RunnerReviewComponent } from '../../components/runner/runner-review.com
 export class RunnerComponent implements OnChanges {
   readonly vm = inject(RunnerViewModel);
   readonly attempt = input.required<LearnerAttemptDto>();
+  readonly checkpoint = input(false);
   readonly reviewMode = input(false);
   readonly questionIndex = input<number | null>(null);
   readonly reviewChange = output<{
@@ -205,8 +160,7 @@ export class RunnerComponent implements OnChanges {
     const canLeave = () => this.vm.canLeave();
     navigation.runnerCanLeave = canLeave;
     destroy.onDestroy(() => {
-      if (navigation.runnerCanLeave === canLeave)
-        navigation.runnerCanLeave = null;
+      if (navigation.runnerCanLeave === canLeave) navigation.runnerCanLeave = null;
     });
     this.vm.finished$
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
@@ -216,15 +170,10 @@ export class RunnerComponent implements OnChanges {
     this.load();
   }
   load() {
-    this.vm.load(
-      this.attempt(),
-      this.reviewMode(),
-      this.questionIndex()
-    );
+    this.vm.load(this.attempt(), this.reviewMode(), this.questionIndex());
   }
   go(index: number) {
-    if (this.reviewMode())
-      this.reviewChange.emit({ review: false, question: index });
+    if (this.reviewMode()) this.reviewChange.emit({ review: false, question: index });
     else this.vm.go(index);
   }
   save() {

@@ -198,7 +198,7 @@ describe('Assessment Angular routes under the shell mount', () => {
     expect(runner().review()).toBeTrue();
     expect(runner().answers()).toEqual(['A', 'C']);
     expect(harness.routeNativeElement?.textContent).toContain(
-      'Ready to see how you did?'
+      'Ready to submit'
     );
     runner().go(1);
     await settled();
@@ -276,6 +276,15 @@ describe('Assessment Angular routes under the shell mount', () => {
     await catalog();
     await runnerQuestions();
   });
+  it('does not label another attempt as the linked workshop checkpoint', async () => {
+    await harness.navigateByUrl(
+      '/take-assessment-test/attempts/owned?test=unrelated&returnTo=%2Fworkshops%2Foverview'
+    );
+    await catalog();
+    await runnerQuestions();
+    expect(harness.routeNativeElement?.textContent).toContain('Subject entry');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Workshop checkpoint');
+  });
   it('launches the exact workshop definition once and preserves the return context', async () => {
     await harness.navigateByUrl(
       '/take-assessment-test/subjects/angular?test=definition&launch=direct&returnTo=%2Fworkshops%2Foverview&workshopName=Components'
@@ -294,6 +303,7 @@ describe('Assessment Angular routes under the shell mount', () => {
       '/take-assessment-test/attempts/owned?test=definition&returnTo=%2Fworkshops%2Foverview&workshopName=Components'
     );
     http.expectNone('/api/assessment-test/start-test');
+    expect(harness.routeNativeElement?.textContent).toContain('Workshop checkpoint');
     runner().submit();
     http
       .expectOne('/api/assessment-test/submit-test')

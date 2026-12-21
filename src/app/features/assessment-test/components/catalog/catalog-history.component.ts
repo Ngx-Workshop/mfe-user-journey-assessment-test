@@ -1,211 +1,125 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { NgxInlineStatus } from '@tmdjr/ngx-workshop-design-system';
 import type {
-  LearnerAttemptDto,
   LearnerSubjectDto,
+  LearnerAttemptDto,
 } from '@tmdjr/service-nestjs-assessment-test-contracts';
 import { subjectInfo } from '../../models/assessment.models';
-
+import { numberLabel } from '../../utils/presentation';
 @Component({
   selector: 'ngx-catalog-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule, NgxInlineStatus],
+  imports: [NgxInlineStatus, DatePipe],
   template: `
-    <div class="assessment-ui__section-heading">
-      <div>
-        <span class="assessment-ui__eyebrow"
-          >YOUR LEARNING RECORD</span
-        >
-        <h2>Every attempt. More insight.</h2>
-        <p>See what you’ve learned and where to focus next.</p>
-      </div>
-      <span class="assessment-catalog__count"
-        >{{ completed().length }} completed</span
-      >
-    </div>
-    <div class="assessment-catalog__proficiency-grid">
-      @for (subject of subjects(); track subject.subject) {
-        <article class="assessment-catalog__proficiency">
-          <span class="assessment-catalog__subject-label"
-            ><span
-              class="assessment-ui__mini-mark"
-              [style.color]="info(subject).color"
-              >{{ info(subject).mark }}</span
-            >{{ info(subject).name }}</span
-          >
-          <h3>
-            {{
-              subject.highestPassedLevel
-                ? 'Level ' + subject.highestPassedLevel + ' passed'
-                : 'No passed levels yet'
-            }}
-          </h3>
-          <p>
-            {{ subject.completedCount }} completed ·
-            {{ subject.passedCount }} passed
-          </p>
-          <div class="assessment-catalog__accuracy">
-            <span>Overall accuracy</span
-            ><strong>{{
-              subject.accuracy === null ? '—' : subject.accuracy + '%'
-            }}</strong>
+    <header class="assess__heading">
+      <span class="assess__label">Assessments &nbsp; / &nbsp; History</span>
+      <h1>History &amp; proficiency</h1>
+      <p>Your highest passed level tracks perfect scores. Accuracy includes every completed test.</p>
+    </header>
+    <section class="history__stats" aria-label="Proficiency">
+      @for (s of recorded(); track s.subject) {
+        <article class="assess__card">
+          <b>{{ info(s).name }}</b>
+          <div>
+            <h3>
+              {{ s.highestPassedLevel ? 'Level ' + s.highestPassedLevel : 'No passed levels yet' }}
+            </h3>
+            @if (s.accuracy !== null) {
+              <strong>{{ s.accuracy }}% accuracy</strong>
+            }
           </div>
         </article>
       }
-    </div>
-    <p class="assessment-ui__explanation">
-      Proficiency reflects your highest passed level. Accuracy
-      includes all completed tests. A test is passed when every answer
-      is correct.
-    </p>
-    <div class="assessment-catalog__history-list">
-      @for (attempt of completed(); track attempt._id) {
-        <button
-          class="assessment-catalog__history-row"
-          (click)="openAttempt.emit(attempt)"
-        >
-          <span
-            class="assessment-ui__mini-mark"
-            [style.color]="info(attempt).color"
-            >{{ info(attempt).mark }}</span
-          ><span class="assessment-ui__row-title"
-            ><strong>{{ attempt.testName }}</strong
-            ><span
-              >{{ info(attempt).name }} ·
-              {{
-                attempt.level
-                  ? 'Level ' + attempt.level
-                  : 'Level unavailable'
-              }}
-              · {{ attempt.lastUpdated | date: 'mediumDate' }}</span
-            ></span
-          ><span class="assessment-catalog__score">{{
-            percent(attempt) === null ? '—' : percent(attempt) + '%'
-          }}</span
-          ><ngx-inline-status
-            [label]="attempt.passed ? 'Passed' : 'Needs practice'"
-            [tone]="attempt.passed ? 'success' : 'warning'"
-          /><mat-icon>arrow_forward</mat-icon>
-        </button>
-      } @empty {
-        <div class="assessment-ui__empty">
-          <mat-icon>history</mat-icon>
-          <h3>Your story starts with one test</h3>
-          <p>
-            Completed assessments and your proficiency will appear
-            here.
-          </p>
+    </section>
+    <section class="assess__card history" aria-label="Completed assessments">
+      @if (completed().length) {
+        <div aria-hidden="true" class="history__row assess__label">
+          <span>Assessment</span><span>Level</span><span>Date</span><span>Score</span><span>Result</span>
         </div>
       }
-    </div>
+      @for (a of completed(); track a._id) {
+        <button class="history__row assessment-catalog__history-row" (click)="openAttempt.emit(a)">
+          <b>{{ a.testName }}</b>
+          <span><span class="history__mobile">Level </span>{{ a.level ? number(a.level) : '—' }}</span>
+          <span>{{ a.lastUpdated | date: 'mediumDate' }}</span>
+          <b>{{ a.score }} / {{ a.questionCount || '—' }}</b>
+          <ngx-inline-status
+            class="assess__pill"
+            [class.assess__pill--success]="a.passed"
+            [class.assess__pill--warning]="!a.passed"
+            [label]="a.passed ? 'Passed' : 'Needs practice'"
+            [tone]="a.passed ? 'success' : 'warning'"
+          />
+        </button>
+      } @empty {
+        <div class="assess__empty">
+          <h3>Your story starts with one test</h3>
+          <p>No passed levels yet. Your results will appear here.</p>
+        </div>
+      }
+    </section>
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(
-        (
-          'empty',
-          'explanation',
-          'eyebrow',
-          'mini-mark',
-          'row-title',
-          'section-heading'
-        )
-      );
-      .assessment-catalog__count {
-        font-size: 12px;
-        color: var(--muted);
-        white-space: nowrap;
-      }
-      .assessment-catalog__proficiency-grid {
+      .history__stats {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 20px;
+        gap: 22px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+        margin-bottom: 36px;
       }
-      .assessment-catalog__proficiency {
-        padding: 22px;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        background: var(--panel);
+      article {
+        padding: 24px;
       }
-      .assessment-catalog__subject-label {
+      article div {
         display: flex;
         align-items: center;
         gap: 12px;
-        font-size: 13px;
-        font-weight: 650;
-      }
-      .assessment-catalog__proficiency h3 {
-        font-size: 17px;
-        margin: 23px 0 10px;
-      }
-      .assessment-catalog__proficiency p {
-        font-size: 12px;
-      }
-      .assessment-catalog__accuracy {
-        display: flex;
         justify-content: space-between;
-        margin-top: 25px;
-        padding-top: 16px;
-        border-top: 1px solid var(--line);
-        font-size: 12px;
-        color: var(--muted);
+        flex-wrap: wrap;
+        margin-top: 18px;
       }
-      .assessment-catalog__accuracy strong {
-        color: var(--accent);
+      strong {
+        font-size: 15px;
+        color: var(--ngx-color-secondary);
       }
-      .assessment-catalog__history-list {
+      .history {
+        padding: 10px var(--pad);
+      }
+      .history .history__row {
         display: grid;
-        gap: 10px;
-      }
-      .assessment-catalog__history-row {
-        display: flex;
+        grid-template-columns: 2.1fr 0.6fr 1.2fr 0.8fr 1.2fr;
+        gap: 14px;
         align-items: center;
-        gap: 18px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        padding: 21px;
-        border-radius: 14px;
-        color: inherit;
+        text-align: left;
+        width: 100%;
+        padding: 18px 0;
       }
-      .assessment-catalog__history-row:hover {
-        border-color: var(--accent);
+      button {
+        border-top: var(--rule);
       }
-      .assessment-catalog__score {
-        font-size: 20px;
-        font-weight: 700;
-        min-width: 50px;
+      button:hover b:first-child {
+        text-decoration: underline;
       }
-      @media (max-width: 1000px) {
-        .assessment-catalog__proficiency-grid {
-          gap: 12px;
-        }
+      .history__mobile {
+        display: none;
       }
-      @media (max-width: 720px) {
-        .assessment-catalog__proficiency-grid {
-          grid-template-columns: 1fr;
+      @container (max-width:780px) {
+        .history .assess__label {
+          display: none;
         }
-        .assessment-catalog__history-row {
-          flex-wrap: wrap;
-          gap: 12px;
+        .history .history__row:is(button) {
+          grid-template-columns: 1fr auto;
+          font-size: 14px;
         }
-        .assessment-catalog__history-row .assessment-ui__row-title {
-          flex-basis: calc(100% - 55px);
+        button:first-of-type {
+          border: none;
         }
-        .assessment-catalog__history-row .assessment-catalog__score {
-          margin-left: 50px;
+        button b:first-child {
+          grid-column: 1/-1;
         }
-        .assessment-ui__section-heading {
-          align-items: flex-start;
+        .history__mobile {
+          display: inline;
         }
       }
     `,
@@ -213,16 +127,10 @@ import { subjectInfo } from '../../models/assessment.models';
 })
 export class CatalogHistoryComponent {
   readonly info = subjectInfo;
-
+  readonly number = numberLabel;
   readonly subjects = input.required<LearnerSubjectDto[]>();
   readonly attempts = input.required<LearnerAttemptDto[]>();
-  readonly completed = computed(() =>
-    this.attempts().filter((attempt) => attempt.completed)
-  );
+  readonly completed = computed(() => this.attempts().filter((a) => a.completed));
+  readonly recorded = computed(() => this.subjects().filter((s) => s.completedCount > 0));
   readonly openAttempt = output<LearnerAttemptDto>();
-  percent(attempt: LearnerAttemptDto) {
-    return attempt.questionCount
-      ? Math.round((100 * attempt.score) / attempt.questionCount)
-      : null;
-  }
 }

@@ -1,42 +1,58 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { NgxHero, NgxJourneyHeroTag } from '@tmdjr/ngx-shared-headers';
-import { AssessmentHeroArtComponent } from './assessment-hero-art.component';
-import { AssessmentHeroBackgroundComponent } from './assessment-hero-background.component';
+import { art } from '../../utils/presentation';
 
 @Component({
   selector: 'ngx-journey-hero',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgxHero, AssessmentHeroArtComponent, AssessmentHeroBackgroundComponent],
-  template: `
-    <ngx-hero
-      kicker="THE ASSESSMENT STUDIO"
-      title="Know your skills."
-      subtitle="Shape what’s next."
-      description="A little curiosity goes a long way. Explore your strengths,"
-      descriptionContinuation="find the gaps, and turn understanding into progress."
-      [tags]="tags"
-    >
-      <ngx-assessment-hero-background heroBackground />
-      <ngx-assessment-hero-art heroArt />
-    </ngx-hero>
-  `,
-  styles: `
-    :host {
-      display: block;
-      --ngx-hero-ink: var(--ink);
-      --ngx-hero-soft: var(--soft);
-      --ngx-hero-panel: var(--panel);
-      --ngx-hero-line: var(--line);
-      --ngx-hero-muted: var(--muted);
-      --ngx-hero-accent: var(--accent);
-      --ngx-hero-primary-soft: var(--primary-soft);
-      --ngx-hero-on-primary-soft: var(--on-primary-soft);
-    }
-  `,
+  host: {
+    '[style.--academy-art]': 'academy',
+    '[style.--rewind-art]': 'rewind',
+  },
+  template: `<section class="hero assess__band">
+    <div><ng-content /></div>
+    <figure aria-hidden="true"></figure>
+  </section>`,
+  styles: [
+    `
+      :host {
+        display: block;
+        margin-bottom: 30px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 31%;
+        align-items: center;
+        padding: 0 3.6% 0 2.8%;
+        gap: 26px;
+        min-height: 268px;
+      }
+      .hero div {
+        padding-block: 28px;
+      }
+      figure {
+        aspect-ratio: 428/300;
+        width: 100%;
+        max-width: 362px;
+        background: var(--academy-art) center / contain no-repeat;
+      }
+      :host-context([data-ngx-theme^='rewind-']) figure {
+        background-image: var(--rewind-art);
+      }
+      @container (max-width:720px) {
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 0 var(--pad);
+          min-height: 0;
+          gap: 0;
+        }
+        figure {
+          display: none;
+        }
+      }
+    `,
+  ],
 })
 export class JourneyHeroComponent {
-  readonly tags: readonly NgxJourneyHeroTag[] = [
-    { icon: 'schedule', label: 'At your own pace' },
-    { icon: 'insights', label: 'Feedback that helps' },
-  ];
+  protected readonly academy = art('academy.svg');
+  protected readonly rewind = art('rewind.svg');
 }

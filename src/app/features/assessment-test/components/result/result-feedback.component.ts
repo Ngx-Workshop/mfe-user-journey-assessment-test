@@ -1,181 +1,106 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-} from '@angular/core';
-
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { LearnerResultDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import { subjectInfo } from '../../models/assessment.models';
+import { numberLabel } from '../../utils/presentation';
 
 @Component({
   selector: 'ngx-result-feedback',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
   template: `
-    @let result = data();
-    <div class="assessment-ui__section-heading">
-      <div>
-        <span class="assessment-ui__eyebrow"
-          >MAKE THE INSIGHT COUNT</span
+    <h2>Your answers, explained</h2>
+    <p>
+      {{
+        data().attempt.passed
+          ? 'You answered every question correctly.'
+          : 'Only a perfect score counts as a proficiency pass. Review the questions you missed below.'
+      }}
+    </p>
+    @for (q of data().questions; track $index) {
+      <article class="assess__card">
+        <span class="assess__label">{{ number($index + 1) }}</span>
+        <h3>{{ q.question }}</h3>
+        <span
+          class="assess__pill"
+          [class.assess__pill--success]="q.correct"
+          [class.assess__pill--warning]="!q.correct"
+          >{{ q.correct ? 'Correct' : 'Review' }}</span
         >
-        <h2>Your answers, explained</h2>
-        <p>
-          Revisit your reasoning and take something new into your next
-          assessment.
-        </p>
-      </div>
-      <span class="assessment-ui__badge"
-        >{{ result.questions.length }}
-        {{
-          result.questions.length === 1 ? 'question' : 'questions'
-        }}</span
-      >
-    </div>
-    <div class="assessment-result__feedback-list">
-      @for (question of result.questions; track $index) {
-        <article
-          class="assessment-result__feedback"
-          [class.assessment-result__feedback--correct]="
-            question.correct
-          "
-        >
-          <div class="assessment-result__feedback-heading">
-            <span class="assessment-ui__eyebrow"
-              >QUESTION {{ $index + 1 }}</span
-            ><span class="assessment-result__feedback-status"
-              ><mat-icon>{{
-                question.correct
-                  ? 'check_circle'
-                  : 'lightbulb_outline'
-              }}</mat-icon
-              >{{
-                question.correct ? 'Correct' : 'Keep learning'
-              }}</span
+        <div>
+          <span
+            >Your answer &nbsp; <b>{{ q.selectedAnswer || 'Unanswered' }}</b></span
+          >
+          @if (!q.correct) {
+            <span
+              >Correct answer &nbsp; <strong>{{ q.correctAnswer }}</strong></span
             >
-          </div>
-          <h3>{{ question.question }}</h3>
-          <div class="assessment-result__answer-grid">
-            <div>
-              <span>Your answer</span>
-              <p>{{ question.selectedAnswer }}</p>
-            </div>
-            @if (!question.correct) {
-              <div>
-                <span>Correct answer</span>
-                <p>{{ question.correctAnswer }}</p>
-              </div>
-            }
-          </div>
-          <div class="assessment-result__feedback-note">
-            <mat-icon>chat_bubble_outline</mat-icon>
-            <p>{{ question.feedback }}</p>
-          </div>
-        </article>
-      }
-    </div>
+          }
+        </div>
+        @if (q.feedback) {
+          <p>{{ q.feedback }}</p>
+        }
+      </article>
+    } @empty {
+      <p>Detailed feedback is unavailable for this assessment.</p>
+    }
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(('badge', 'eyebrow', 'section-heading'));
-      .assessment-result__feedback-list {
-        display: grid;
-        gap: 18px;
+      h2 {
+        margin: 38px 0 14px;
       }
-      .assessment-result__feedback {
-        padding: 27px;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        background: var(--panel);
-      }
-      .assessment-result__feedback.assessment-result__feedback--correct {
-        border-color: var(--line);
-      }
-      .assessment-result__feedback-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .assessment-result__feedback-heading .assessment-ui__eyebrow {
-        margin: 0;
-      }
-      .assessment-result__feedback-status {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        font-size: 11px;
-        color: var(--mat-sys-error);
-      }
-      .assessment-result__feedback--correct
-        .assessment-result__feedback-status {
-        color: var(--accent);
-      }
-      .assessment-result__feedback-status mat-icon {
-        font-size: 16px;
-        height: 16px;
-        width: 16px;
-      }
-      .assessment-result__feedback h3 {
-        font-size: 18px;
-        line-height: 1.5;
-        margin: 22px 0;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-      .assessment-result__answer-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
-      }
-      .assessment-result__answer-grid span {
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
+      p,
+      div {
         color: var(--muted);
       }
-      .assessment-result__answer-grid p {
-        margin: 9px 0;
-        font-size: 13px;
-        color: var(--ink);
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
+      :host > p {
+        margin-bottom: 30px;
       }
-      .assessment-result__feedback-note {
-        background: var(--soft);
-        border-radius: 12px;
+      article {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 16px 20px;
+        padding: 24px;
+        margin-bottom: 16px;
+        align-items: baseline;
+      }
+      article h3 {
+        font: var(--ngx-label-weight) 19px/1.45 var(--ngx-font-body);
+        letter-spacing: 0;
+      }
+      div,
+      article p {
+        grid-column: 2/-1;
+        white-space: pre-wrap;
+      }
+      div {
         display: flex;
-        gap: 12px;
-        align-items: flex-start;
-        margin-top: 20px;
-        padding: 17px;
+        gap: 12px 15%;
+        flex-wrap: wrap;
       }
-      .assessment-result__feedback-note mat-icon {
-        color: var(--accent);
-        font-size: 18px;
-        height: 18px;
-        width: 18px;
-        flex-shrink: 0;
+      b {
+        color: var(--ink);
       }
-      .assessment-result__feedback-note p {
-        font-size: 13px;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
+      strong {
+        color: var(--ngx-color-success);
       }
-      @media (max-width: 700px) {
-        .assessment-result__answer-grid {
-          grid-template-columns: 1fr;
+      @container (max-width:600px) {
+        article {
+          grid-template-columns: 1fr auto;
+          padding: 16px;
+          gap: 12px;
         }
-        .assessment-result__feedback {
-          padding: 20px;
+        article h3 {
+          grid-row: 2;
+          grid-column: 1/-1;
+        }
+        article p,
+        div {
+          grid-column: 1/-1;
         }
       }
     `,
   ],
 })
 export class ResultFeedbackComponent {
-  readonly info = subjectInfo;
-
   readonly data = input.required<LearnerResultDto>();
+  readonly number = numberLabel;
 }

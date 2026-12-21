@@ -76,21 +76,21 @@ theme aliases inherited by child components; no remote theme is installed in the
 shell. Scoped inline styles retain responsive behavior. View changes focus content.
 Production webpack keeps module concatenation disabled for Angular federation.
 
-The published design-system 21.0.11 supplies the standalone document theme and
-embedded typography. In federation, App's outer `ngx-learner-theme` host resolves
-the shell's semantic palette; its existing journey element opts into
-`ngx-design-system`. Material-derived custom aliases are declared on that inner
-element, after the scoped adapter, rather than being resolved on the legacy host.
-Interactive questions, keyed attempts/results, navigation, scoring, drafts,
-review/submit/save/exit gates and workshop return behavior remain unchanged.
-Published `NgxStatus` renders test eligibility and result labels; history rows use
-`NgxInlineStatus` because they live inside native command buttons and must not gain
-nested chip-set structure or tab stops. Labels remain consumer-owned.
-The existing NgxHero retains its SVG artwork and pause behavior. Subject-card
-buttons, question radios/forms, progress tracks, score rings and answer-feedback
-articles remain token-themed custom UI: static panels/code blocks are not equivalent
-to their interaction, keyed rendering, quantitative display or heading hierarchy.
-Question-count badges are counts, not success/error status.
+The learner remote consumes design-system 21.0.13. The standalone document
+defaults to Academy Light. The federated view inherits the shell's
+`data-ngx-theme` for Academy and Rewind in light and dark modes. Shared styles
+are scoped to the assessment journey. Container queries use the available
+content width beside the shell rail. The rail owns the brand and global actions.
+The local header switches between Assessments and History & proficiency.
+Attempts use a focused untimed header. Retry actions appear on errors.
+
+JourneyHeroComponent uses static Figma illustrations under `public/assessment`
+resolved from the webpack public path. DirectoryViewModel filters loaded
+subjects by display title and status before paging in groups of ten.
+CatalogSubjectComponent keeps multiple definitions visible and keys them by ID.
+A single available entry test or a targeted checkpoint gets a start screen.
+The runner uses Material radios, an accessible question navigator and explicit
+save, review and retry states. Results use the submitted attempt and feedback.
 
 ## Data ownership and lifecycle
 
@@ -117,8 +117,8 @@ completed question counts. No retry, authorization or scoring rules changed.
 ## External contracts
 
 Same-origin `/api/assessment-test`: catalog/history, start-test, attempt questions,
-answers PATCH, submit-test and attempt result. Generated producer DTO archive
-0.0.20 remains in vendor until registry publication. Subjects are arbitrary section
+answers PATCH, submit-test and attempt result. The published DTO package is pinned to
+`@tmdjr/service-nestjs-assessment-test-contracts` 0.0.20. Subjects are arbitrary section
 IDs with sectionTitle display snapshots. Federation exports remain compatible; legacy route URLs redirect;
 no deployment or publication performed.
 
@@ -140,9 +140,7 @@ The service validates string shape, not section existence through a foreign DB.
 Duplicate levels, eligibility and starts compare IDs. Subjects with no definitions
 or attempts no longer create empty fixed-enum learner cards.
 
-Generated contract 0.0.20 is built locally and vendored in both consumers. Release
-owners deploy the service, publish/adopt the reviewed contract and release both
-consumers together before enabling new subjects. Verify real Admin creation,
+The original rollout used a local contract archive. The learner now uses the published package. Verify real Admin creation,
 section load/error states and learner start/resume/history through hosted gateways.
 No publication, deployment or production data changes were performed here.
 
@@ -160,11 +158,17 @@ test is completed. Completing siblings does not skip levels. Catalog copy now
 explains this policy. No DTO shape, federation or route changes were needed.
 See [005 handoff](../specs/005-multiple-tests-per-level/handoff.md).
 
-### Automatic workshop return
-Workshop context now returns automatically on confirmed assignment submission: assessment finish or a completed coding-lab submit response. Return uses the validated workshop/page destination with replaceUrl. Save-only, failures and historical loads keep their current views; ordinary result navigation remains for assignments without workshop context. Workshop return reloads authoritative progress. Learner copy explains the automatic return.
+### Workshop results and return
+
+An earlier note described automatic return. The executable journey opens the
+result first and lets the learner choose Return to workshop. The host router
+restores the validated reader destination. Workshop progress belongs to Workshops.
+The definition ID and a valid return link identify checkpoint context. An unrelated
+attempt opened from history does not inherit the checkpoint label. Outside that
+context, level one uses subject-entry copy. The DTO has no dedicated purpose field.
 
 ### Direct workshop assignment links
-Explicit resource links include `launch=direct`. After authoritative catalog/history loading, the scoped activity VM starts or resumes the exact eligible resource once, removes launch on internal navigation, and preserves returnTo/workshopName. Assessment completed references open saved results. Missing/locked resources and failed starts do not loop; explicit Refresh retries. This supersedes discovery-only entry for workshop assignment links. Ordinary discovery and placement remain available.
+Explicit resource links include `launch=direct`. After authoritative catalog/history loading, the scoped activity VM starts or resumes the exact eligible resource once, removes launch on internal navigation, and preserves returnTo/workshopName. Assessment completed references open saved results. Missing/locked resources and failed starts do not loop; failed starts offer Try again. This supersedes discovery-only entry for workshop assignment links. Ordinary discovery and placement remain available.
 
 ## Route-driven assessment states — 2026-10-11
 
@@ -172,13 +176,8 @@ See [006 routing](../specs/006-journey-routing/handoff.md). Owned history reconc
 
 JourneyNavigation is a root UI coordinator holding active scoped VM guard callbacks only. Destruction clears callbacks. Route deactivation and activation on reused route params block pending/failed answer saves and submissions. Confirmed start/completion explicitly approve their transition. Runner beforeunload remains in place. Answers/form state stay scoped, HTTP stays in AssessmentApi, server data orchestration stays in AssessmentStore. Host ./Component-only consumers must supply equivalent route data and subjectId/attemptId parameters; mounting ./Routes provides the canonical contract.
 
-## Composable hero — 2026-10-12
+## Assessment design history
 
-`JourneyHeroComponent` now composes `NgxHero` from @tmdjr/ngx-shared-headers
-21.0.3 with local `AssessmentHeroBackgroundComponent` (scanning grid) and
-`AssessmentHeroArtComponent` (assessment sheet). Layout owns typography, breakpoints
-and pause state; projected components own their visuals. Both use the inherited
-`--ngx-hero-animation-play-state` and honor reduced motion. Local copy and selector
-remain compatible. No HTTP/store/VM responsibilities were added. The dependency is
-a checked-in vendor archive, with no sibling-source alias or federation singleton.
-See [007 handoff](../specs/007-shared-hero/handoff.md).
+The [009 migration](../specs/009-assessment-designs/handoff.md) supersedes the
+animated [007 shared hero](../specs/007-shared-hero/handoff.md). The shared
+dependency configuration is retained for federation compatibility.

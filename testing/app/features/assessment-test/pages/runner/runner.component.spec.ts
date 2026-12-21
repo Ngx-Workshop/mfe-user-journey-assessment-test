@@ -93,7 +93,12 @@ describe('Assessment runner', () => {
     );
     expect(runner.answers()).toEqual(['A', 'C']);
     expect(runner.saveError()).toBe('Connection interrupted');
-    runner.save();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(host.querySelectorAll('button'));
+    expect(host.textContent).toContain('Changes not saved');
+    expect(buttons.find((b) => b.textContent?.includes('Save & exit'))?.disabled).toBeTrue();
+    buttons.find((b) => b.textContent?.includes('Retry saving'))!.click();
     http
       .expectOne(
         `/api/assessment-test/attempts/${attempt._id}/answers`
@@ -102,7 +107,7 @@ describe('Assessment runner', () => {
     runner.review.set(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain(
-      'Ready to see how you did?'
+      'Ready to submit'
     );
     runner.submit();
     expect(runner.control.disabled).toBeTrue();

@@ -81,7 +81,7 @@ ChromeHeadless component/store suite and production build to /tmp/assessment-mul
 
 [006 routing](../specs/006-journey-routing/handoff.md) records 39 passing ChromeHeadless tests, source type/unused checks and an isolated production build. RouterTestingHarness tests use HTTP/Location doubles beneath /take-assessment-test. Location listener setup is explicit in TestBed; normal bootstrap installs it. Workshop suite has 14 passing tests plus architecture/types/build. No assessment architecture script is configured; review source boundaries alongside tests/build. Hosted sign-in/deep-link reload/workshop-return still need release verification.
 
-## Shared hero — 2026-10-12
+## Historical shared hero — 2026-10-12 (superseded by 009)
 
 The remote consumes the checked-in `vendor/tmdjr-ngx-shared-headers-21.0.3.tgz`.
 Library changes require a new producer build/archive, dependency and lockfile update.
@@ -91,3 +91,15 @@ The suite covers assessment-specific slot content and computed pause state acros
 projected component styles. Full suite: 41 passing tests; production build and
 strict source type/unused checks also pass. No assessment architecture script exists;
 source boundaries were reviewed. See [007 handoff](../specs/007-shared-hero/handoff.md).
+
+## Learner assessment designs
+
+See [009 verification](../specs/009-assessment-designs/handoff.md). Exercise
+`academy-light`, `academy-dark`, `rewind-light` and `rewind-dark` on the
+host's `data-ngx-theme` attribute. Serve the production output including
+`assessment/*.svg` beside `remoteEntry.js`. Check search and status filters
+on a later directory page, launch a subject, and try keyboard selection,
+Save & exit, resume, review, edit, submit and historical results. Use a
+disposable learner for writes. Verify the checkpoint return under the shell.
+The catalog component spec includes an 84-subject fixture and the route
+suite supplies the workshop mount. Neither needs a live account.

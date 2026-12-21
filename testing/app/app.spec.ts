@@ -135,7 +135,7 @@ describe('Learner journey', () => {
         expect(css.getPropertyValue('--ink').trim()).toBe(css.getPropertyValue('--ngx-color-text').trim());
         expect(css.fontFamily).toBe(getComputedStyle(reference).fontFamily);
         expect(host.querySelector('nav')).toBe(nav);
-        expect(nav.querySelector('[aria-current="page"]')?.textContent).toContain('Explore subjects');
+        expect(nav.querySelector('[aria-current="page"]')?.textContent).toContain('Assessments');
       }
       params.next(convertToParamMap({ view: 'history' }));
       fixture.detectChanges();
@@ -254,9 +254,9 @@ describe('Learner journey', () => {
     );
     fixture.detectChanges();
     expect(element.textContent).toContain('Angular foundations');
-    expect(element.textContent).toContain('Ready to start');
+    expect(element.textContent).toContain('Unlock Angular workshops');
     const start = Array.from(element.querySelectorAll('button')).find(
-      (button) => button.textContent?.includes('Start test')
+      (button) => button.textContent?.includes('Start assessment')
     )!;
     start.click();
     const request = http.expectOne('/api/assessment-test/start-test');
@@ -313,13 +313,13 @@ describe('Learner journey', () => {
     );
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain(
-      'Rust assessments'
+      'Start learning Rust'
     );
     const start = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll(
         'button'
       )
-    ).find((button) => button.textContent?.includes('Start test'))!;
+    ).find((button) => button.textContent?.includes('Start assessment'))!;
     start.click();
     const request = http.expectOne('/api/assessment-test/start-test');
     expect(request.request.body).toEqual({

@@ -1,12 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { NgxStatus } from '@tmdjr/ngx-workshop-design-system';
 import type { LearnerResultDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
 import { Subject, subjectInfo } from '../../models/assessment.models';
@@ -14,173 +7,126 @@ import { Subject, subjectInfo } from '../../models/assessment.models';
 @Component({
   selector: 'ngx-result-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule, NgxStatus],
+  imports: [MatButtonModule, NgxStatus],
   template: `
-    @let result = data();
-    <section class="assessment-result__result-hero">
+    @let a = data().attempt;
+    @let name = info(a).name;
+    @let entry = !checkpoint() && a.level === 1;
+    <section class="assess__band summary">
       <div>
-        <span class="assessment-ui__eyebrow"
-          >{{ info(result.attempt).name }} · LEVEL
-          {{ result.attempt.level }} · ASSESSMENT COMPLETE</span
-        >
-        <h2>
-          {{
-            result.attempt.passed
-              ? 'A level worth celebrating.'
-              : 'Every answer is a next step.'
+        <span class="assess__label"
+          >{{
+            checkpoint() ? 'Workshop checkpoint' : entry ? 'Subject entry' : name + ' / Level ' + a.level
           }}
-        </h2>
-        <p>
+          &nbsp; / &nbsp; Submitted</span
+        >
+        <h1>
           {{
-            result.attempt.passed
-              ? 'You answered every question correctly. Your proficiency now reflects this passed level.'
-              : 'Your result is a starting point. Use the feedback below to strengthen your understanding.'
+            checkpoint()
+              ? 'Checkpoint complete'
+              : entry
+                ? name + ' workshops unlocked'
+                : 'Assessment complete'
+          }}
+        </h1>
+        <p>
+          {{ a.testName }} ·
+          {{
+            checkpoint()
+              ? 'Return to ' + workshop() + ' to see your updated progress.'
+              : entry
+                ? 'Level 1 is open. Review your answers before your first workshop.'
+                : 'Review your answers and explore your next level.'
           }}
         </p>
-        <ngx-status
-          [label]="result.attempt.passed ? 'Passed' : 'Needs practice'"
-          [tone]="result.attempt.passed ? 'success' : 'warning'"
-        />
-        <div class="assessment-result__result-details">
-          <strong>{{ result.attempt.testName }}</strong
-          ><span
-            >Completed
-            {{ result.attempt.lastUpdated | date: 'medium' }}</span
+        <div class="summary__actions">
+          @if (returnTo()) {
+            <div class="assessment-journey__workshop">
+              <button mat-flat-button class="assess__action" (click)="returnWorkshop.emit()">
+                Return to workshop
+              </button>
+            </div>
+          } @else if (entry) {
+            <a mat-flat-button class="assess__action" href="/workshops/overview">Explore workshops</a>
+          }
+          <button
+            [class.assess__link]="returnTo() || entry"
+            [class.assess__action]="!returnTo() && !entry"
+            (click)="nextSubject.emit(a.subject)"
           >
+            Explore next assessments
+          </button>
         </div>
       </div>
-      <div
-        class="assessment-result__score-ring"
-        [style.--score-angle]="percentage() * 3.6 + 'deg'"
-      >
-        <div>
-          <strong>{{ percentage() }}<small>%</small></strong
-          ><span
-            >{{ result.attempt.score }} /
-            {{ result.attempt.questionCount }} correct</span
-          >
-        </div>
+      <div class="summary__score">
+        <strong>{{ a.score }} / {{ a.questionCount }}</strong>
+        <span>correct · {{ percentage() }}%</span>
+        <ngx-status
+          [label]="a.passed ? 'Passed' : 'Needs practice'"
+          [tone]="a.passed ? 'success' : 'warning'"
+        />
       </div>
     </section>
-    <div class="assessment-result__result-actions">
-      <button
-        mat-flat-button
-        (click)="nextSubject.emit(result.attempt.subject)"
-      >
-        Explore next assessments<mat-icon
-          >arrow_forward</mat-icon
-        ></button
-      ><button mat-stroked-button (click)="back.emit()">
-        View test history</button
-      ><span
-        >A perfect score is required to pass. Completion advances your
-        available level.</span
-      >
-    </div>
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(('eyebrow'));
-      .assessment-result__result-hero {
+      .summary {
+        padding: var(--pad);
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 210px;
-        gap: 50px;
+        grid-template-columns: minmax(0, 1fr) 24%;
         align-items: center;
-        padding: 38px;
-        border: 1px solid var(--line);
-        background: var(--soft);
-        border-radius: 22px;
+        gap: 26px;
       }
-      .assessment-result__result-hero h2 {
-        font-size: clamp(28px, 4vw, 38px);
-        margin: 18px 0;
+      h1 {
+        margin: 14px 0;
       }
-      .assessment-result__result-hero p {
-        max-width: 540px;
-        font-size: 14px;
+      p {
+        font-size: 17px;
       }
-      .assessment-result__result-hero ngx-status {
-        margin-top: 18px;
-      }
-      .assessment-result__result-details {
+      .summary__score {
         display: grid;
-        gap: 7px;
-        margin-top: 28px;
-        font-size: 13px;
+        justify-items: center;
+        gap: 12px;
       }
-      .assessment-result__result-details span {
-        color: var(--muted);
-        font-size: 11px;
+      strong {
+        font: 400 clamp(38px, 5.5cqi, 68px) / 1.1 var(--ngx-font-heading);
       }
-      .assessment-result__score-ring {
-        width: 200px;
-        height: 200px;
-        background: conic-gradient(
-          var(--accent) var(--score-angle),
-          var(--line) 0
-        );
-        border-radius: 50%;
-        padding: 10px;
+      ngx-status {
+        background: var(--ngx-color-surface);
+        border-radius: 24px;
       }
-      .assessment-result__score-ring > div {
-        background: var(--soft);
-        border-radius: 50%;
-        width: 100%;
-        height: 100%;
+      .summary__actions {
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 22px;
+      }
+      .summary__actions .assess__action {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
       }
-      .assessment-result__score-ring strong {
-        font-size: 50px;
-        font-weight: 600;
-        letter-spacing: -3px;
-      }
-      .assessment-result__score-ring small {
-        font-size: 24px;
-      }
-      .assessment-result__score-ring span {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .assessment-result__result-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-        margin: 25px 0 50px;
-      }
-      .assessment-result__result-actions > span {
-        width: 100%;
-        font-size: 11px;
-        color: var(--muted);
-        margin-top: 4px;
-      }
-      @media (max-width: 700px) {
-        .assessment-result__result-hero {
+      @container (max-width:700px) {
+        .summary {
           grid-template-columns: 1fr;
-          padding: 25px;
-          gap: 25px;
         }
-        .assessment-result__score-ring {
-          width: 170px;
-          height: 170px;
-        }
-        .assessment-result__result-actions button {
-          font-size: 12px;
+        .summary__score {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
         }
       }
     `,
   ],
 })
 export class ResultSummaryComponent {
-  readonly info = subjectInfo;
-
   readonly data = input.required<LearnerResultDto>();
   readonly percentage = input.required<number>();
-  readonly back = output<void>();
+  readonly info = subjectInfo;
+  readonly checkpoint = input(false);
+  readonly workshop = input('');
+  readonly returnTo = input<string | null>(null);
+  readonly returnWorkshop = output();
   readonly nextSubject = output<Subject>();
 }

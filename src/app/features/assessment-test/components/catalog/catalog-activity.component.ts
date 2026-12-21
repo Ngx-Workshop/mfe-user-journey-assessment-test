@@ -1,189 +1,86 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-} from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { LearnerAttemptDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import { subjectInfo } from '../../models/assessment.models';
-
+import { savedCount } from '../../utils/presentation';
 @Component({
   selector: 'ngx-catalog-activity',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule],
   template: `
-    <div class="assessment-catalog__lower-grid">
-      <article class="assessment-catalog__how-it-works">
-        <span class="assessment-ui__eyebrow"
-          >A LITTLE CLARITY BEFORE YOU BEGIN</span
-        >
-        <h3>Learn where you stand.</h3>
-        <ol>
-          <li>
-            <span>01</span>
-            <div>
-              <strong>Choose a subject</strong>
-              <p>Start with the next available assessment.</p>
-            </div>
-          </li>
-          <li>
-            <span>02</span>
-            <div>
-              <strong>Take your time</strong>
-              <p>Answer at your pace. Save and return anytime.</p>
-            </div>
-          </li>
-          <li>
-            <span>03</span>
-            <div>
-              <strong>Turn results into progress</strong>
-              <p>Review feedback and discover what to practise.</p>
-            </div>
-          </li>
-        </ol>
-      </article>
-      <article class="assessment-catalog__recent">
-        <div class="assessment-ui__section-heading">
-          <h3>Recent activity</h3>
-          <mat-icon>history</mat-icon>
-        </div>
-        @for (attempt of recent(); track attempt._id) {
-          <button
-            class="assessment-catalog__recent-row"
-            (click)="openAttempt.emit(attempt)"
+    <h2>Recent activity</h2>
+    <section class="assess__card">
+      @for (a of attempts().slice(0, 2); track a._id) {
+        <button (click)="openAttempt.emit(a)">
+          <b
+            ><span aria-hidden="true">{{ a.completed ? '✓' : '◷' }}</span> {{ a.testName }}</b
           >
-            <span
-              class="assessment-ui__mini-mark"
-              [style.color]="info(attempt).color"
-              >{{ info(attempt).mark }}</span
-            ><span class="assessment-ui__row-title"
-              ><strong>{{ attempt.testName }}</strong
-              ><span
-                >{{ attempt.lastUpdated | date: 'mediumDate' }} ·
-                {{
-                  attempt.completed
-                    ? attempt.passed
-                      ? 'Passed'
-                      : 'Needs practice'
-                    : 'In progress'
-                }}</span
-              ></span
-            ><mat-icon>chevron_right</mat-icon>
-          </button>
-        } @empty {
-          <div class="assessment-catalog__recent-empty">
-            <mat-icon>school</mat-icon>
-            <p>A fresh start, full of possibilities.</p>
-            <span>Your recent assessments will appear here.</span>
-          </div>
-        }
-      </article>
-    </div>
+          <span
+            >{{ a.completed ? a.score : saved(a) }} of {{ a.questionCount }}
+            {{ a.completed ? 'correct' : 'answered' }}</span
+          >
+          <span
+            class="assess__pill"
+            [class.assess__pill--success]="a.completed && a.passed"
+            [class.assess__pill--warning]="a.completed && !a.passed"
+            >{{ a.completed ? (a.passed ? 'Passed' : 'Needs practice') : 'In progress' }}</span
+          >
+          <span class="assess__link">{{ a.completed ? 'View result' : 'Resume' }} →</span>
+        </button>
+      } @empty {
+        <p class="assess__empty">Your recent assessments will appear here.</p>
+      }
+    </section>
   `,
   styles: [
     `
-      @use '../../styles/shared' as ui;
-      @include ui.foundation(
-        ('eyebrow', 'mini-mark', 'row-title', 'section-heading')
-      );
-      .assessment-catalog__lower-grid {
-        margin-top: 35px;
+      h2 {
+        margin: 18px 0 14px;
+      }
+      section {
+        padding-inline: var(--pad);
+      }
+      button {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 25px;
-      }
-      .assessment-catalog__how-it-works,
-      .assessment-catalog__recent {
-        border-radius: 20px;
-        padding: 27px;
-      }
-      .assessment-catalog__how-it-works {
-        background: var(--soft);
-      }
-      .assessment-catalog__how-it-works h3 {
-        margin-top: 15px;
-      }
-      ol {
-        list-style: none;
-        margin: 22px 0 0;
-        padding: 0;
-        display: grid;
-        gap: 20px;
-      }
-      li {
-        display: flex;
-        gap: 15px;
-      }
-      li > span {
-        font-size: 11px;
-        color: var(--accent);
-        padding-top: 4px;
-      }
-      li strong {
-        font-size: 13px;
-      }
-      li p {
-        font-size: 12px;
-        margin-top: 5px;
-      }
-      .assessment-catalog__recent {
-        background: var(--panel);
-        border: 1px solid var(--line);
-      }
-      .assessment-catalog__recent .assessment-ui__section-heading {
-        margin-bottom: 15px;
-      }
-      .assessment-catalog__recent-row {
-        display: flex;
-        gap: 12px;
         align-items: center;
-        border: 0;
-        border-top: 1px solid var(--line);
-        padding: 17px 0;
+        gap: 14px;
+        grid-template-columns: 1.5fr 1fr 0.8fr auto;
         width: 100%;
-        background: transparent;
-        color: inherit;
+        min-height: 84px;
+        text-align: left;
+        padding-block: 12px;
       }
-      .assessment-catalog__recent-row:hover {
-        color: var(--accent);
+      button + button {
+        border-top: var(--rule);
       }
-      .assessment-catalog__recent-empty {
-        padding: 30px 0;
-        text-align: center;
+      button:hover b {
+        text-decoration: underline;
+      }
+      b span {
+        color: var(--ngx-color-secondary);
+        margin-right: 14px;
+      }
+      button > span:nth-child(2) {
         color: var(--muted);
       }
-      .assessment-catalog__recent-empty mat-icon {
-        height: 38px;
-        width: 38px;
-        font-size: 38px;
-        color: var(--muted);
+      .assess__link {
+        display: flex;
+        align-items: center;
       }
-      .assessment-catalog__recent-empty p {
-        margin: 15px 0 8px;
-        font-size: 14px;
-      }
-      .assessment-catalog__recent-empty span {
-        font-size: 12px;
-      }
-      @media (max-width: 720px) {
-        .assessment-catalog__lower-grid {
-          grid-template-columns: 1fr;
+      @container (max-width:740px) {
+        button {
+          grid-template-columns: 1fr auto;
+          font-size: 14px;
         }
-        .assessment-ui__section-heading {
-          align-items: flex-start;
+        b {
+          grid-column: 1/-1;
+        }
+        button > span:last-child {
+          display: none;
         }
       }
     `,
   ],
 })
 export class CatalogActivityComponent {
-  readonly info = subjectInfo;
-
   readonly attempts = input.required<LearnerAttemptDto[]>();
-  readonly recent = computed(() => this.attempts().slice(0, 3));
   readonly openAttempt = output<LearnerAttemptDto>();
+  readonly saved = savedCount;
 }

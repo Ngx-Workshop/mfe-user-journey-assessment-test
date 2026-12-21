@@ -23,3 +23,5 @@ Current architecture and implementation are described in [architecture](../docs/
 - [007 Shared hero](007-shared-hero/spec.md) — Complete.
 
 - [008-static-deployment-cleanup](008-static-deployment-cleanup/spec.md): Static deployment cleanup; helper tests, Actions rollout and live Nginx entrypoints verified.
+
+- [009 Learner assessment designs](009-assessment-designs/spec.md) — [Implemented locally](009-assessment-designs/handoff.md), hosted verification pending.
