@@ -36,3 +36,11 @@ Explicit workshop resource links now include launch=direct and the exact lab/tes
 Missing/locked resources do not start; failed launches show the existing retry/error state and do not loop. Explicit Refresh may retry. Pending direct starts show progress instead of discovery. Completion still returns automatically to the saved workshop lesson after confirmed submission.
 
 Verification: 31 ChromeHeadless tests pass in this checkout (71 combined: 14 workshops, 26 labs, 31 assessments). Production build passed at /tmp/mfe-user-journey-assessment-test-direct-build; source types/unused checks and diff checks pass, plus architecture guards where available. Synthetic browser checks opened the real coding editor and assessment runner from direct URLs, started each assignment exactly once, removed launch and retained returnTo with no page errors. HTTP/Router doubles and synthetic browser APIs do not prove signed-in host deployment; X001 remains pending. No backend or scoring contract changed.
+
+## Library subject return · 2026-12-24
+
+The result screen keeps its explicit Return to workshop action. For a library return, the allowed overview query now includes `subject` (the document section ID). A reader return keeps `workshop` and optional `page` instead. The route and origin restrictions remain unchanged.
+
+The Angular AOT suite under jsdom passed 45 tests, including launch through submission and return. The same two artwork and theme checks failed on the unchanged branch. This remote has no architecture script. TypeScript and diff checks passed. ChromeHeadless stopped during test setup. The optimized build passed in an isolated copy with font inlining disabled because Google Fonts was unreachable.
+
+A temporary Angular router test mounted both journeys with HTTP doubles. It selected locked GO after Angular, launched the linked assessment, submitted it, clicked Return to workshop, refreshed progress and showed GO with the Level 1 start action enabled. Both remotes must ship for new links to preserve the subject. Older links still open the default overview.

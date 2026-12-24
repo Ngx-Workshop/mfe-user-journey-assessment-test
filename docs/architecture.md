@@ -146,7 +146,7 @@ No publication, deployment or production data changes were performed here.
 
 ## Workshop continuity — 2026-10-11
 
-See [004 continuity](../specs/004-workshop-continuity/handoff.md). Workshop reader route is `/workshops/overview`, matching its executable Routes. Activities accept `returnTo` (validated to that reader route and workshop/page query keys) and `workshopName`. Assessments accept an exact `test` definition ID; labs accept an exact published `lab` ID. Activity navigation merges query context; return reloads the server catalog and restores the lesson. No automatic starts or altered completion policy. Host Router owns cross-remote navigation; no nested remotes.
+See [004 continuity](../specs/004-workshop-continuity/handoff.md). Workshop reader route is `/workshops/overview`, matching its executable Routes. Activities accept `returnTo` (validated to the overview route and selection keys documented below) and `workshopName`. Assessments accept an exact `test` definition ID; labs accept an exact published `lab` ID. Activity navigation merges query context; return reloads the server catalog and restores the lesson. No automatic starts or altered completion policy. Host Router owns cross-remote navigation; no nested remotes.
 
 ## Multiple tests per level — 2026-10-11
 
@@ -162,7 +162,7 @@ See [005 handoff](../specs/005-multiple-tests-per-level/handoff.md).
 
 An earlier note described automatic return. The executable journey opens the
 result first and lets the learner choose Return to workshop. The host router
-restores the validated reader destination. Workshop progress belongs to Workshops.
+restores the validated library or reader destination. Workshop progress belongs to Workshops.
 The definition ID and a valid return link identify checkpoint context. An unrelated
 attempt opened from history does not inherit the checkpoint label. Outside that
 context, level one uses subject-entry copy. The DTO has no dedicated purpose field.
@@ -181,3 +181,7 @@ JourneyNavigation is a root UI coordinator holding active scoped VM guard callba
 The [009 migration](../specs/009-assessment-designs/handoff.md) supersedes the
 animated [007 shared hero](../specs/007-shared-hero/handoff.md). The shared
 dependency configuration is retained for federation compatibility.
+
+### Library subject return
+
+The result screen keeps its explicit Return to workshop action. For a library return, the allowed overview query now includes `subject` (the document section ID). A reader return keeps `workshop` and optional `page` instead. The route and origin restrictions remain unchanged.

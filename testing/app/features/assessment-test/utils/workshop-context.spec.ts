@@ -10,10 +10,15 @@ describe('Workshop return destination', () => {
     ])
       expect(workshopReturn(value)).toBeNull();
   });
+  it('preserves only the encoded section ID on a library return', () => {
+    expect(workshopReturn('/workshops/overview?subject=go%2Fone&unexpected=true'))
+      .toBe('/workshops/overview?subject=go%2Fone');
+    expect(workshopReturn('/workshops/overview?subject=')).toBe('/workshops/overview');
+  });
   it('retains only workshop and lesson selection', () => {
     expect(
       workshopReturn(
-        '/workshops/overview?workshop=w%2F1&page=p2&unexpected=true'
+        '/workshops/overview?workshop=w%2F1&page=p2&subject=go&unexpected=true'
       )
     ).toBe('/workshops/overview?workshop=w%2F1&page=p2');
   });

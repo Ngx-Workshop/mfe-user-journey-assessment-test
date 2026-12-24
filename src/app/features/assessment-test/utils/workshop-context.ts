@@ -1,4 +1,4 @@
-/** Accept only the workshop reader route and its owned selection parameters. */
+/** Accept only the workshop overview route and its owned selection parameters. */
 export function workshopReturn(value: string | null): string | null {
   if (!value || !value.startsWith('/workshops/overview')) return null;
   try {
@@ -10,7 +10,8 @@ export function workshopReturn(value: string | null): string | null {
     )
       return null;
     const query = new URLSearchParams();
-    for (const key of ['workshop', 'page']) {
+    const keys = url.searchParams.get('workshop') ? ['workshop', 'page'] : ['subject'];
+    for (const key of keys) {
       const id = url.searchParams.get(key);
       if (id) query.set(key, id);
     }

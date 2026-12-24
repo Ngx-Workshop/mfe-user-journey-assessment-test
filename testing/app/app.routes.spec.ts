@@ -285,40 +285,45 @@ describe('Assessment Angular routes under the shell mount', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Subject entry');
     expect(harness.routeNativeElement?.textContent).not.toContain('Workshop checkpoint');
   });
-  it('launches the exact workshop definition once and preserves the return context', async () => {
-    await harness.navigateByUrl(
-      '/take-assessment-test/subjects/angular?test=definition&launch=direct&returnTo=%2Fworkshops%2Foverview&workshopName=Components'
-    );
-    await catalog([]);
-    const start = http.expectOne('/api/assessment-test/start-test');
-    expect(start.request.body).toEqual({
-      subject: 'angular',
-      assessmentTestId: 'definition',
+  for (const [destination, context] of [
+    ['/workshops/overview', '%2Fworkshops%2Foverview&workshopName=Components'],
+    ['/workshops/overview?subject=angular', '%2Fworkshops%2Foverview%3Fsubject%3Dangular'],
+  ]) {
+    it(`launches the exact definition once and returns to ${destination} after submission`, async () => {
+      await harness.navigateByUrl(
+        `/take-assessment-test/subjects/angular?test=definition&launch=direct&returnTo=${context}`
+      );
+      await catalog([]);
+      const start = http.expectOne('/api/assessment-test/start-test');
+      expect(start.request.body).toEqual({
+        subject: 'angular',
+        assessmentTestId: 'definition',
+      });
+      start.flush(attempt);
+      await settled();
+      await catalog();
+      await runnerQuestions();
+      expect(router.url).toBe(
+        `/take-assessment-test/attempts/owned?test=definition&returnTo=${context}`
+      );
+      http.expectNone('/api/assessment-test/start-test');
+      expect(harness.routeNativeElement?.textContent).toContain('Workshop checkpoint');
+      runner().submit();
+      http
+        .expectOne('/api/assessment-test/submit-test')
+        .flush({ ...attempt, completed: true });
+      await settled();
+      expect(router.url).toBe(`/take-assessment-test/results/owned?test=definition&returnTo=${context}`);
+      await catalog([{ ...attempt, completed: true }]);
+      await result();
+      const returnButton = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.assessment-journey__workshop button');
+      expect(returnButton?.textContent).toContain('Return to workshop');
+      expect(returnButton?.disabled).toBeFalse();
+      returnButton?.click();
+      await settled();
+      expect(router.url).toBe(destination);
     });
-    start.flush(attempt);
-    await settled();
-    await catalog();
-    await runnerQuestions();
-    expect(router.url).toBe(
-      '/take-assessment-test/attempts/owned?test=definition&returnTo=%2Fworkshops%2Foverview&workshopName=Components'
-    );
-    http.expectNone('/api/assessment-test/start-test');
-    expect(harness.routeNativeElement?.textContent).toContain('Workshop checkpoint');
-    runner().submit();
-    http
-      .expectOne('/api/assessment-test/submit-test')
-      .flush({ ...attempt, completed: true });
-    await settled();
-    expect(router.url).toBe('/take-assessment-test/results/owned?test=definition&returnTo=%2Fworkshops%2Foverview&workshopName=Components');
-    await catalog([{ ...attempt, completed: true }]);
-    await result();
-    const returnButton = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.assessment-journey__workshop button');
-    expect(returnButton?.textContent).toContain('Return to workshop');
-    expect(returnButton?.disabled).toBeFalse();
-    returnButton?.click();
-    await settled();
-    expect(router.url).toBe('/workshops/overview');
-  });
+  }
   it('blocks exits during submission and opens standalone results after confirmed completion', async () => {
     await harness.navigateByUrl(
       '/take-assessment-test/attempts/owned/review'

@@ -14,7 +14,7 @@ Current architecture and implementation are described in [architecture](../docs/
 
 - [003 Document section subjects](003-document-section-subjects/spec.md) — Implemented; hosted integration pending.
 
-- [004 Workshop continuity](004-workshop-continuity/spec.md) — Implemented; hosted integration pending.
+- [004 Workshop continuity](004-workshop-continuity/spec.md) — [Library subject return verified locally](004-workshop-continuity/handoff.md).
 
 - [005-multiple-tests-per-level](005-multiple-tests-per-level/spec.md) — Implemented; hosted integration pending.
 

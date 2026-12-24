@@ -11,3 +11,5 @@ Assessment runner's confirmed completion event routes to validated returnTo inst
 
 ### Direct assignment entry
 Add launch=direct to workshop resource URLs. Scoped VMs resolve exact catalog resource after loading, consume each launch key once, reuse known active/assessment completed attempts, otherwise issue existing start commands. Internal navigation removes launch while merging workshop return context; direct attempt navigation replaces the launch entry. Explicit Refresh retries a failed launch. Show opening progress while start is pending; ordinary discovery remains unaffected. Validate direct start/resume, missing/locked resources, retry and preserved return context through HTTP/Router tests.
+
+Extend workshopReturn to retain a subject for library returns. Reader selection takes precedence. Keep the current result screen and explicit return action, which supersede the earlier automatic return plan. Exercise the nested query through launch, submission, result and return.

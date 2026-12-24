@@ -8,3 +8,6 @@
 - [x] T008 Verify completion/error/standalone/history paths and document checks (AC-007).
 
 - [x] T009 Implement and verify direct assignment launch (FR-009 / AC-008).
+
+- [x] T010 Extend workshop-context.ts and cover FR-010 in workshop-context.spec.ts and app.routes.spec.ts.
+- [x] T011 Verify AC-009 and record the results.
